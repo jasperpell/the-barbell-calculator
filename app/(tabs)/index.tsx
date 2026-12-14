@@ -58,7 +58,7 @@ export default function CalculatorScreen() {
   } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [showPlateSelector, setShowPlateSelector] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showTargetPrompt, setShowTargetPrompt] = useState(false);

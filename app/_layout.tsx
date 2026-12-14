@@ -6,7 +6,7 @@ import {
   useFonts,
 } from "@expo-google-fonts/inter";
 import { Ionicons } from "@expo/vector-icons";
-import { Observe, ObserveRoot } from "expo-observe";
+import { isRunningInExpoGo } from "expo";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useCallback } from "react";
@@ -17,10 +17,13 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { CalculatorProvider, useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 
+const isExpoGo = isRunningInExpoGo();
+
 enableFreeze(true);
-SplashScreen.setOptions({ duration: 400, fade: true });
+if (!isExpoGo) {
+  SplashScreen.setOptions({ duration: 400, fade: true });
+}
 SplashScreen.preventAutoHideAsync();
-Observe.configure({ integrations: { "expo-router": true } });
 
 function RootLayoutNav({ fontsReady }: { fontsReady: boolean }) {
   const { isLoaded } = useCalculator();
@@ -61,4 +64,14 @@ function RootLayout() {
   );
 }
 
-export default ObserveRoot.wrap(RootLayout);
+function configureRootLayout() {
+  // Expo Go does not ship the native module that expo-observe loads on import.
+  if (isExpoGo) return RootLayout;
+
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Observe, ObserveRoot } = require("expo-observe") as typeof import("expo-observe");
+  Observe.configure({ integrations: { "expo-router": true } });
+  return ObserveRoot.wrap(RootLayout);
+}
+
+export default configureRootLayout();

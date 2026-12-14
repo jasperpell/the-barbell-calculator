@@ -7,7 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "barbellcalculator",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.replit.barbellcalculator",
@@ -45,8 +44,7 @@
         "expo-build-properties",
         {
           "android": {
-            "enableMinifyInReleaseBuilds": true,
-            "extraProguardRules": "-keep public class com.horcrux.svg.** {*;}"
+            "enableMinifyInReleaseBuilds": true
           }
         }
       ]
@@ -61,7 +59,7 @@
       }
     },
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "fingerprint"
     },
     "updates": {
       "url": "https://u.expo.dev/0b6451f7-4ce1-4765-8016-5dabaa519a7c"

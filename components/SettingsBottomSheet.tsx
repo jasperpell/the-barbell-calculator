@@ -6,7 +6,6 @@ import {
   Modal,
   Pressable,
   Alert,
-  Platform,
   TextInput,
   useWindowDimensions,
 } from "react-native";
@@ -26,7 +25,7 @@ import { useTheme } from "@/hooks/useTheme";
 import BottomSheet, { BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import SegmentedControl from "@expo/ui/community/segmented-control";
 import { calculatePR, getPRAlgorithmValue, PlateColorMode, PLATE_COLOR_OPTIONS, PR_ALGORITHM_LABELS, PR_ALGORITHMS, DEFAULT_PLATE_COLOR_BASE } from "@/lib/calculator";
-import { promptTextInput } from "@/lib/native-prompt";
+import { promptTextInput, supportsNativeTextPrompt } from "@/lib/native-prompt";
 
 type SettingsPage = "barbell" | "pr" | "inventory";
 
@@ -115,7 +114,7 @@ const PLATE_COLOR_MODES: {
 
 /** Returns black or white depending on which contrasts better against the given hex color. */
 
-function BarWeightModalWeb({
+function BarWeightModal({
   unit,
   initialValue,
   onConfirm,
@@ -330,7 +329,7 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
   }, [weightNum, prReps, hasValidInput]);
 
   const handleBarWeightPress = () => {
-    if (Platform.OS === "web") {
+    if (!supportsNativeTextPrompt) {
       setShowBarWeightModal(true);
       return;
     }
@@ -578,7 +577,7 @@ export function SettingsBottomSheet({ visible, onClose, page = "barbell" }: Prop
       </BottomSheet>
 
       {showBarWeightModal && (
-        <BarWeightModalWeb
+        <BarWeightModal
           unit={unit}
           initialValue={String(barWeight)}
           onConfirm={(v) => setBarWeight(parseFloat(v))}
