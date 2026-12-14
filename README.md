@@ -40,7 +40,7 @@ The App Store listing describes it as free, with no ads and no account. Bar weig
 
 ## Tech stack
 
-- [Expo SDK 57](https://expo.dev) and [Expo Router](https://docs.expo.dev/router/introduction/), React Native 0.86, React 19
+- [Expo SDK 58](https://expo.dev) and [Expo Router](https://docs.expo.dev/router/introduction/), React Native 0.88, React 19
 - TypeScript in strict mode
 - React Context for calculator state, persisted with AsyncStorage
 - `@expo/ui` SwiftUI numeric text on iOS, and `@expo/ui` community bottom sheets
@@ -50,7 +50,7 @@ The App Store listing describes it as free, with no ads and no account. Bar weig
 - `expo-observe`, configured in the root layout, and the `expo-insights` dependency
 - Express 5, for the web and static-hosting path
 
-`app.json` enables the React Native New Architecture and the React compiler experiment. The iOS bundle identifier is `app.replit.barbellcalculator`.
+`app.json` enables the React Compiler experiment. The iOS bundle identifier is `app.replit.barbellcalculator`.
 
 ## Architecture
 

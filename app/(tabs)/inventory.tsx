@@ -33,7 +33,7 @@ import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { getColorMap } from "@/lib/calculator";
-import { promptTextInput } from "@/lib/native-prompt";
+import { promptTextInput, supportsNativeTextPrompt } from "@/lib/native-prompt";
 import { InventoryPreset } from "@/lib/storage-state";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 import {
@@ -421,7 +421,7 @@ function NamePresetModal({
   );
 }
 
-function AddPlateModalWeb({
+function AddPlateModal({
   unit,
   onAdd,
   onClose,
@@ -554,7 +554,7 @@ function InventoryContent() {
   // instead of the per-row edit animations (read from the animation worklets).
   const presetSwitching = useSharedValue(false);
   const presetSwitchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   useEffect(
     () => () => {
@@ -615,7 +615,7 @@ function InventoryContent() {
   }, [inventory, plateColorMode, plateColorBase]);
 
   const promptCreatePreset = useCallback(() => {
-    if (Platform.OS === "web") {
+    if (!supportsNativeTextPrompt) {
       setShowCreatePresetModal(true);
       return;
     }
@@ -672,7 +672,7 @@ function InventoryContent() {
   const handleAddPlatePress = () => {
     if (isDefaultPreset) return;
     Haptics.selectionAsync();
-    if (Platform.OS === "web") {
+    if (!supportsNativeTextPrompt) {
       setShowAddPlateModal(true);
       return;
     }
@@ -887,7 +887,7 @@ function InventoryContent() {
       <ScreenTopShadow topInset={topPad} />
 
       {showAddPlateModal && (
-        <AddPlateModalWeb
+        <AddPlateModal
           unit={unit}
           onAdd={addPlate}
           onClose={() => setShowAddPlateModal(false)}

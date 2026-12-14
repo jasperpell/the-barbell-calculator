@@ -1,6 +1,6 @@
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
-import { NativeTabs } from "expo-router/unstable-native-tabs";
+import { NativeTabs } from "expo-router/native-tabs";
 import { BlurView } from "expo-blur";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -107,8 +107,8 @@ function ClassicTabLayout() {
         name="index"
         options={{
           title: "Barbell",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="barbell-outline" size={size} color={color} />
+          tabBarIcon: ({ focused, size }) => (
+            <Ionicons name="barbell-outline" size={size} color={focused ? C.accent : C.textTertiary} />
           ),
         }}
       />
@@ -116,8 +116,8 @@ function ClassicTabLayout() {
         name="pr"
         options={{
           title: "PR",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="trophy-outline" size={size} color={color} />
+          tabBarIcon: ({ focused, size }) => (
+            <Ionicons name="trophy-outline" size={size} color={focused ? C.accent : C.textTertiary} />
           ),
         }}
       />
@@ -125,8 +125,8 @@ function ClassicTabLayout() {
         name="inventory"
         options={{
           title: "Inventory",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="list-outline" size={size} color={color} />
+          tabBarIcon: ({ focused, size }) => (
+            <Ionicons name="list-outline" size={size} color={focused ? C.accent : C.textTertiary} />
           ),
         }}
       />
