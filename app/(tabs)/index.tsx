@@ -1,4 +1,4 @@
-import React, { useRef, useCallback, useState, useMemo } from "react";
+import React, { useRef, useCallback, useState, useMemo, useEffect } from "react";
 import {
   View,
   Text,
@@ -8,11 +8,14 @@ import {
   Platform,
   Keyboard,
   Alert,
+  AppState,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
+import Constants from "expo-constants";
+import * as StoreReview from "expo-store-review";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
@@ -32,6 +35,7 @@ import { PlateSelectorModal } from "@/components/PlateSelectorModal";
 import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 import { ScreenFooter } from "@/components/ScreenFooter";
 import { promptTextInput } from "@/lib/native-prompt";
+import { shouldRequestReview } from "@/lib/review-prompt";
 
 function cleanWeightInput(text: string): string {
   return text.split('.')[0].replace(/[^0-9]/g, "");
@@ -49,29 +53,137 @@ export default function CalculatorScreen() {
     result,
     plateColorMode,
     plateColorBase,
+    reviewPromptState,
+    recordSuccessfulCalculation,
+    markReviewPromptRequested,
   } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [showPlateSelector, setShowPlateSelector] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showTargetPrompt, setShowTargetPrompt] = useState(false);
+  const [showWeightErrorAlert, setShowWeightErrorAlert] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
+  const [reviewCheckPending, setReviewCheckPending] = useState(false);
+  const cancelScheduledReview = useRef<(() => void) | null>(null);
+  const reviewRequestInFlight = useRef(false);
+
+  const cancelPendingReview = useCallback(() => {
+    cancelScheduledReview.current?.();
+    setReviewCheckPending(false);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
-      return () => setIsFocused(false);
-    }, [])
+      const appStateSubscription = Platform.OS === "ios"
+        ? AppState.addEventListener("change", (state) => {
+          if (state !== "active") cancelPendingReview();
+        })
+        : undefined;
+      return () => {
+        appStateSubscription?.remove();
+        cancelPendingReview();
+        setIsFocused(false);
+      };
+    }, [cancelPendingReview])
   );
 
   const handleSettingsPress = useCallback(() => {
+    cancelScheduledReview.current?.();
     Haptics.selectionAsync();
     setShowSettings(true);
   }, [setShowSettings]);
 
-  const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress);
+  const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress, cancelPendingReview);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
+
+  const completeTargetCalculation = useCallback(
+    (target: string | number) => {
+      cancelPendingReview();
+      const targetWeight = typeof target === "number" ? target : parseFloat(target);
+      if (!Number.isFinite(targetWeight) || targetWeight <= 0) return;
+      const completed = calculate(
+        targetWeight,
+        barWeight,
+        inventory,
+        maxSupportedWeight,
+        unit,
+        plateColorMode,
+        plateColorBase,
+      );
+      if (!completed.success || completed.plates.length === 0) return;
+      recordSuccessfulCalculation();
+      if (Platform.OS === "ios") setReviewCheckPending(true);
+    },
+    [
+      barWeight,
+      inventory,
+      maxSupportedWeight,
+      unit,
+      plateColorMode,
+      plateColorBase,
+      cancelPendingReview,
+      recordSuccessfulCalculation,
+    ],
+  );
+
+  useEffect(() => {
+    if (!reviewCheckPending || !isFocused) return;
+    if (showSettings || showPlateSelector || showTargetPrompt || showWeightErrorAlert) return;
+
+    let active = true;
+    const timeout = setTimeout(async () => {
+      if (
+        AppState.currentState !== "active" ||
+        !result?.success ||
+        result.plates.length === 0 ||
+        !shouldRequestReview(reviewPromptState)
+      ) {
+        setReviewCheckPending(false);
+        return;
+      }
+
+      const isAvailable = await StoreReview.isAvailableAsync().catch(() => false);
+      if (!active) return;
+      setReviewCheckPending(false);
+      if (!isAvailable || AppState.currentState !== "active" || reviewRequestInFlight.current) return;
+
+      reviewRequestInFlight.current = true;
+      try {
+        await StoreReview.requestReview();
+        markReviewPromptRequested(Constants.expoConfig?.version ?? "unknown");
+        cancelPendingReview();
+      } catch {
+        // A rejected native request should not start the cooldown.
+      } finally {
+        reviewRequestInFlight.current = false;
+      }
+    }, 750);
+
+    const cancel = () => {
+      active = false;
+      clearTimeout(timeout);
+    };
+    cancelScheduledReview.current = cancel;
+    return () => {
+      cancel();
+      cancelScheduledReview.current = null;
+    };
+  }, [
+    cancelPendingReview,
+    isFocused,
+    markReviewPromptRequested,
+    result,
+    reviewCheckPending,
+    reviewPromptState,
+    showTargetPrompt,
+    showWeightErrorAlert,
+    showPlateSelector,
+    showSettings,
+  ]);
 
   const selectedIncrement = useMemo(() => {
     return (
@@ -145,20 +257,23 @@ export default function CalculatorScreen() {
   );
 
   const handleAddPlatePress = useCallback(() => {
+    cancelScheduledReview.current?.();
     setShowPlateSelector(true);
   }, []);
 
   const handleClearPlatePress = useCallback(() => {
+    cancelPendingReview();
     setTargetInput(String(barWeight));
-  }, [setTargetInput, barWeight]);
+  }, [cancelPendingReview, setTargetInput, barWeight]);
 
   const handleSelectPlate = useCallback(
     (weight: number) => {
       if (!canSelectPlateWeight(weight)) return;
       const next = Math.min(maxTargetInput, effectiveTarget + weight * 2);
       setTargetInput(String(next));
+      completeTargetCalculation(next);
     },
-    [canSelectPlateWeight, maxTargetInput, effectiveTarget, setTargetInput],
+    [canSelectPlateWeight, maxTargetInput, effectiveTarget, setTargetInput, completeTargetCalculation],
   );
 
   const adjust = useCallback(
@@ -174,8 +289,9 @@ export default function CalculatorScreen() {
       }
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setTargetInput(next.toString());
+      completeTargetCalculation(next);
     },
-    [selectedIncrement, targetInput, barWeight, setTargetInput, unit, inventory, maxSupportedWeight, maxTargetInput]
+    [selectedIncrement, targetInput, barWeight, setTargetInput, unit, inventory, maxSupportedWeight, maxTargetInput, completeTargetCalculation]
   );
 
   const handleInputChange = useCallback(
@@ -201,20 +317,37 @@ export default function CalculatorScreen() {
       return;
     }
 
+    cancelScheduledReview.current?.();
+    setShowTargetPrompt(true);
     promptTextInput({
       title: "Target Weight",
       keyboardType: "decimal-pad",
+      onCancel: () => setShowTargetPrompt(false),
       onSubmit: (text) => {
+        setShowTargetPrompt(false);
         const clean = cleanWeightInput(text);
         const numericValue = parseFloat(clean);
         if (clean && !Number.isNaN(numericValue) && numericValue > 0 && numericValue <= maxTargetInput) {
           setTargetInput(clean);
+          completeTargetCalculation(clean);
         } else {
-          Alert.alert("Invalid weight", `Please enter a number greater than zero${maxTargetInput > 0 ? ` and no more than ${maxTargetInput}` : ""}.`);
+          cancelPendingReview();
+          setShowWeightErrorAlert(true);
+          Alert.alert(
+            "Invalid weight",
+            `Please enter a number greater than zero${maxTargetInput > 0 ? ` and no more than ${maxTargetInput}` : ""}.`,
+            [{ text: "OK", onPress: () => setShowWeightErrorAlert(false) }],
+            { onDismiss: () => setShowWeightErrorAlert(false) },
+          );
         }
       },
     });
-  }, [setTargetInput, maxTargetInput]);
+  }, [setTargetInput, maxTargetInput, completeTargetCalculation, cancelPendingReview]);
+
+  const handleTargetInputSubmit = useCallback(() => {
+    completeTargetCalculation(targetInput);
+    Keyboard.dismiss();
+  }, [completeTargetCalculation, targetInput]);
 
   return (
     <View style={styles.root}>
@@ -328,7 +461,7 @@ export default function CalculatorScreen() {
                 placeholder="0"
                 placeholderTextColor={C.textTertiary}
                 returnKeyType="done"
-                onSubmitEditing={() => Keyboard.dismiss()}
+                onSubmitEditing={handleTargetInputSubmit}
                 selectTextOnFocus
               />
             ) : (

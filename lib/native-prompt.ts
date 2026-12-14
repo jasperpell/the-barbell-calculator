@@ -14,6 +14,7 @@ export type NativePromptOptions = {
   confirmText?: string;
   keyboardType?: string;
   onSubmit: (text: string) => void;
+  onCancel?: () => void;
 };
 
 export function promptTextInput(options: NativePromptOptions): void {
@@ -33,5 +34,6 @@ export function promptTextInput(options: NativePromptOptions): void {
     keyboardType: options.keyboardType,
     buttons,
     onConfirm: (text) => options.onSubmit(text),
+    onCancel: options.onCancel,
   });
 }
