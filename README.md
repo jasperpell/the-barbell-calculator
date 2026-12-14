@@ -8,9 +8,9 @@ A free, no-ads iPhone app that shows which plates to load for a target barbell w
 
 [![Download on the App Store](https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/en-us?size=250x83)](https://apps.apple.com/us/app/the-barbell-calculator/id6760909735)
 
-**Version 1.0.4** · Health & Fitness · English · iPhone, iOS 16.4 or later · © 2026 Aiden Pell
+**App Store version 1.0.4** · Health & Fitness · English · iPhone, iOS 16.4 or later · © 2026 Aiden Pell
 
-Version 1.0 shipped on the US App Store on May 1, 2026. The current listing is 1.0.4, the same version as `app.json` and `package.json` (iOS build number 10). That release adds saved plate combinations for different gyms.
+Version 1.0 shipped on the US App Store on May 1, 2026. The current App Store release (iOS build 10) adds saved plate combinations for different gyms. Version 1.0.5 is in development.
 
 ## Screenshots
 
