@@ -1,4 +1,5 @@
-import { Text, Host } from '@expo/ui/swift-ui';
+import { Host } from '@expo/ui';
+import { Text } from '@expo/ui/swift-ui';
 import {
   Animation,
   animation,
@@ -18,8 +19,8 @@ type AnimatedNumberProps = {
   color?: string;
   style?: StyleProp<ViewStyle>;
   frameAlignment?: 'leading' | 'center';
-  /** Overrides the default reserved width (`size * 3`). Use a tighter value for inline labels. */
-  minWidth?: number;
+  /** Size to the text when it sits next to an inline label. */
+  inline?: boolean;
 };
 
 export function AnimatedNumber({
@@ -28,7 +29,7 @@ export function AnimatedNumber({
   color,
   style,
   frameAlignment = 'center',
-  minWidth,
+  inline = false,
 }: AnimatedNumberProps) {
   const C = useTheme();
   const textColor = color ?? C.text;
@@ -38,6 +39,7 @@ export function AnimatedNumber({
   const countsDown = numValue < previousValue.current;
   const formattedValue = numValue.toLocaleString('en-US');
   const isIOS = Platform.OS === 'ios';
+  const lineHeight = Math.ceil(size * 1.2);
 
   useEffect(() => {
     previousValue.current = numValue;
@@ -51,8 +53,23 @@ export function AnimatedNumber({
     foregroundStyle(textColor),
   ];
 
+  if (isIOS && inline) {
+    // Measure the actual rounded SwiftUI digits so they fit next to the label.
+    // Reserve a line before the native measurement arrives.
+    return (
+      <Host
+        matchContents
+        style={[{ minHeight: lineHeight }, style]}
+        ignoreSafeArea="all"
+        pointerEvents="none"
+      >
+        <Text modifiers={modifiers}>{formattedValue}</Text>
+      </Host>
+    );
+  }
+
   return (
-    <View style={[{ minWidth: minWidth ?? size * 3 }, style]}>
+    <View style={[{ minWidth: inline ? 0 : size * 3 }, style]}>
       {/* Reserve the footprint in Yoga's first pass; SwiftUI measures asynchronously. */}
       <RNText
         accessible={!isIOS}
@@ -62,7 +79,7 @@ export function AnimatedNumber({
         numberOfLines={1}
         style={{
           fontSize: size,
-          lineHeight: Math.ceil(size * 1.2),
+          lineHeight,
           fontWeight: '700',
           fontVariant: ['tabular-nums'],
           color: textColor,

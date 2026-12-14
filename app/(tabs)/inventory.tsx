@@ -803,7 +803,7 @@ function InventoryContent() {
               size={13}
               color={C.textSecondary}
               frameAlignment="leading"
-              minWidth={0}
+              inline
             />
             <Text style={styles.subheading}>plates</Text>
           </View>
