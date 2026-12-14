@@ -4,7 +4,7 @@ import { showDevMenuAlert } from "@/lib/dev-menu";
 
 export const DEV_MENU_LONG_PRESS_DELAY_MS = 600;
 
-export function useDevMenuLongPress(onPress: () => void) {
+export function useDevMenuLongPress(onPress: () => void, onBeforeShowAbout?: () => void) {
   const longPressRef = useRef(false);
 
   const resetLongPress = useCallback(() => {
@@ -13,8 +13,9 @@ export function useDevMenuLongPress(onPress: () => void) {
 
   const handleLongPress = useCallback(() => {
     longPressRef.current = true;
+    onBeforeShowAbout?.();
     showDevMenuAlert();
-  }, []);
+  }, [onBeforeShowAbout]);
 
   const handlePress = useCallback(() => {
     const wasLongPress = longPressRef.current;

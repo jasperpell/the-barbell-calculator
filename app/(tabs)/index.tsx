@@ -8,6 +8,7 @@ import {
   Platform,
   Keyboard,
   Alert,
+  AppState,
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
@@ -64,28 +65,44 @@ export default function CalculatorScreen() {
   const [showTargetPrompt, setShowTargetPrompt] = useState(false);
   const [showWeightErrorAlert, setShowWeightErrorAlert] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
-  const [isTargetInputFocused, setIsTargetInputFocused] = useState(false);
   const [reviewCheckPending, setReviewCheckPending] = useState(false);
+  const cancelScheduledReview = useRef<(() => void) | null>(null);
   const reviewRequestInFlight = useRef(false);
+
+  const cancelPendingReview = useCallback(() => {
+    cancelScheduledReview.current?.();
+    setReviewCheckPending(false);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       setIsFocused(true);
-      return () => setIsFocused(false);
-    }, [])
+      const appStateSubscription = Platform.OS === "ios"
+        ? AppState.addEventListener("change", (state) => {
+          if (state !== "active") cancelPendingReview();
+        })
+        : undefined;
+      return () => {
+        appStateSubscription?.remove();
+        cancelPendingReview();
+        setIsFocused(false);
+      };
+    }, [cancelPendingReview])
   );
 
   const handleSettingsPress = useCallback(() => {
+    cancelScheduledReview.current?.();
     Haptics.selectionAsync();
     setShowSettings(true);
   }, [setShowSettings]);
 
-  const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress);
+  const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress, cancelPendingReview);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
   const completeTargetCalculation = useCallback(
     (target: string | number) => {
+      cancelPendingReview();
       const targetWeight = typeof target === "number" ? target : parseFloat(target);
       if (!Number.isFinite(targetWeight) || targetWeight <= 0) return;
       const completed = calculate(
@@ -99,7 +116,7 @@ export default function CalculatorScreen() {
       );
       if (!completed.success || completed.plates.length === 0) return;
       recordSuccessfulCalculation();
-      setReviewCheckPending(true);
+      if (Platform.OS === "ios") setReviewCheckPending(true);
     },
     [
       barWeight,
@@ -108,55 +125,58 @@ export default function CalculatorScreen() {
       unit,
       plateColorMode,
       plateColorBase,
+      cancelPendingReview,
       recordSuccessfulCalculation,
     ],
   );
 
   useEffect(() => {
     if (!reviewCheckPending || !isFocused) return;
-    if (
-      showSettings ||
-      showPlateSelector ||
-      showTargetPrompt ||
-      showWeightErrorAlert ||
-      isTargetInputFocused
-    ) return;
-    if (Platform.OS !== "ios" || !shouldRequestReview(reviewPromptState)) {
-      setReviewCheckPending(false);
-      return;
-    }
+    if (showSettings || showPlateSelector || showTargetPrompt || showWeightErrorAlert) return;
 
     let active = true;
-    const timeout = setTimeout(() => {
-      if (reviewRequestInFlight.current) return;
+    const timeout = setTimeout(async () => {
+      if (
+        AppState.currentState !== "active" ||
+        !result?.success ||
+        result.plates.length === 0 ||
+        !shouldRequestReview(reviewPromptState)
+      ) {
+        setReviewCheckPending(false);
+        return;
+      }
+
+      const isAvailable = await StoreReview.isAvailableAsync().catch(() => false);
+      if (!active) return;
+      setReviewCheckPending(false);
+      if (!isAvailable || AppState.currentState !== "active" || reviewRequestInFlight.current) return;
+
       reviewRequestInFlight.current = true;
-      void (async () => {
-        try {
-          const isAvailable = await StoreReview.isAvailableAsync();
-          if (!active) return;
-          if (!isAvailable) {
-            setReviewCheckPending(false);
-            return;
-          }
-          markReviewPromptRequested(Constants.expoConfig?.version ?? "unknown");
-          setReviewCheckPending(false);
-          await StoreReview.requestReview();
-        } catch {
-          if (active) setReviewCheckPending(false);
-        } finally {
-          reviewRequestInFlight.current = false;
-        }
-      })();
+      try {
+        await StoreReview.requestReview();
+        markReviewPromptRequested(Constants.expoConfig?.version ?? "unknown");
+        cancelPendingReview();
+      } catch {
+        // A rejected native request should not start the cooldown.
+      } finally {
+        reviewRequestInFlight.current = false;
+      }
     }, 750);
 
-    return () => {
+    const cancel = () => {
       active = false;
       clearTimeout(timeout);
     };
+    cancelScheduledReview.current = cancel;
+    return () => {
+      cancel();
+      cancelScheduledReview.current = null;
+    };
   }, [
+    cancelPendingReview,
     isFocused,
-    isTargetInputFocused,
     markReviewPromptRequested,
+    result,
     reviewCheckPending,
     reviewPromptState,
     showTargetPrompt,
@@ -237,12 +257,14 @@ export default function CalculatorScreen() {
   );
 
   const handleAddPlatePress = useCallback(() => {
+    cancelScheduledReview.current?.();
     setShowPlateSelector(true);
   }, []);
 
   const handleClearPlatePress = useCallback(() => {
+    cancelPendingReview();
     setTargetInput(String(barWeight));
-  }, [setTargetInput, barWeight]);
+  }, [cancelPendingReview, setTargetInput, barWeight]);
 
   const handleSelectPlate = useCallback(
     (weight: number) => {
@@ -295,6 +317,7 @@ export default function CalculatorScreen() {
       return;
     }
 
+    cancelScheduledReview.current?.();
     setShowTargetPrompt(true);
     promptTextInput({
       title: "Target Weight",
@@ -308,6 +331,7 @@ export default function CalculatorScreen() {
           setTargetInput(clean);
           completeTargetCalculation(clean);
         } else {
+          cancelPendingReview();
           setShowWeightErrorAlert(true);
           Alert.alert(
             "Invalid weight",
@@ -318,11 +342,10 @@ export default function CalculatorScreen() {
         }
       },
     });
-  }, [setTargetInput, maxTargetInput, completeTargetCalculation]);
+  }, [setTargetInput, maxTargetInput, completeTargetCalculation, cancelPendingReview]);
 
   const handleTargetInputSubmit = useCallback(() => {
     completeTargetCalculation(targetInput);
-    setIsTargetInputFocused(false);
     Keyboard.dismiss();
   }, [completeTargetCalculation, targetInput]);
 
@@ -439,8 +462,6 @@ export default function CalculatorScreen() {
                 placeholderTextColor={C.textTertiary}
                 returnKeyType="done"
                 onSubmitEditing={handleTargetInputSubmit}
-                onFocus={() => setIsTargetInputFocused(true)}
-                onBlur={() => setIsTargetInputFocused(false)}
                 selectTextOnFocus
               />
             ) : (

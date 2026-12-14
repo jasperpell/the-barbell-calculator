@@ -28,9 +28,9 @@ test("review prompt state starts with an install date and no prior activity", ()
 });
 
 test("successful calculations count once per action and retain distinct local days", () => {
-  const firstDay = new Date("2026-01-01T18:00:00.000Z");
-  const sameDay = new Date("2026-01-01T20:00:00.000Z");
-  const nextDay = new Date("2026-01-02T08:00:00.000Z");
+  const firstDay = new Date(2026, 0, 1, 10);
+  const sameDay = new Date(2026, 0, 1, 12);
+  const nextDay = new Date(2026, 0, 2, 10);
   const first = recordSuccessfulCalculation(createReviewPromptState(installDate), firstDay);
   const second = recordSuccessfulCalculation(first, sameDay);
   const third = recordSuccessfulCalculation(second, nextDay);
