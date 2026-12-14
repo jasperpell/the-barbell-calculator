@@ -44,8 +44,7 @@
         "expo-build-properties",
         {
           "android": {
-            "enableMinifyInReleaseBuilds": true,
-            "extraProguardRules": "-keep public class com.horcrux.svg.** {*;}"
+            "enableMinifyInReleaseBuilds": true
           }
         }
       ]
