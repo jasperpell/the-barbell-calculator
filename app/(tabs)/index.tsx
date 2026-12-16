@@ -60,6 +60,11 @@ export default function CalculatorScreen() {
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const [webInputWidth, setWebInputWidth] = useState(0);
+  // Budget 0.7em per digit in Inter Bold and leave room for the caret.
+  const webFontSize = webInputWidth
+    ? Math.min(44, Math.max(1, Math.floor((webInputWidth - 2) / (0.7 * Math.max(1, targetInput.length)))))
+    : 44;
   const [showPlateSelector, setShowPlateSelector] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showTargetPrompt, setShowTargetPrompt] = useState(false);
@@ -463,7 +468,8 @@ export default function CalculatorScreen() {
             {Platform.OS === "web" ? (
               <TextInput
                 ref={inputRef}
-                style={styles.bigInput}
+                onLayout={({ nativeEvent }) => setWebInputWidth(nativeEvent.layout.width)}
+                style={[styles.bigInput, { fontSize: webFontSize, paddingHorizontal: 0 }]}
                 value={targetInput}
                 onChangeText={handleInputChange}
                 keyboardType="number-pad"
