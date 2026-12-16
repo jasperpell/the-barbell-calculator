@@ -451,6 +451,15 @@ export default function CalculatorScreen() {
               <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
             )}
             <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
+            {/* Mirror the unit's actual width so the number stays centered in the field. */}
+            <Text
+              aria-hidden
+              style={[styles.bigInputUnit, { opacity: 0 }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {unit}
+            </Text>
             {Platform.OS === "web" ? (
               <TextInput
                 ref={inputRef}
@@ -466,16 +475,21 @@ export default function CalculatorScreen() {
               />
             ) : (
               targetInput ? (
-                <AnimatedNumber value={targetInput} size={44} />
+                <AnimatedNumber
+                  value={targetInput}
+                  size={44}
+                  style={styles.targetNumber}
+                  adjustsFontSizeToFit
+                />
               ) : (
-                <Text style={[styles.bigInput, styles.bigInputPlaceholder]}>
+                <Text style={[styles.bigInput, styles.bigInputPlaceholder]} numberOfLines={1} adjustsFontSizeToFit>
                   0
                 </Text>
               )
             )}
-            <View style={styles.bigInputUnitWrap} pointerEvents="none">
-              <Text style={styles.bigInputUnit}>{unit}</Text>
-            </View>
+            <Text style={styles.bigInputUnit} numberOfLines={1} adjustsFontSizeToFit>
+              {unit}
+            </Text>
           </Pressable>
           {selectedIncrement !== null && (
             <Pressable
@@ -595,14 +609,20 @@ function makeStyles(C: ColorPalette) {
       borderRadius: 14,
       height: 72,
       paddingHorizontal: 18,
-      justifyContent: "center",
+      flexDirection: "row",
+      gap: 4,
       alignItems: "center",
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: C.glassBorder,
       backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
     },
+    targetNumber: {
+      flex: 1,
+    },
     bigInput: {
+      flex: 1,
+      minWidth: 0,
       fontSize: 44,
       fontFamily: "Inter_700Bold",
       color: C.text,
@@ -615,14 +635,9 @@ function makeStyles(C: ColorPalette) {
       color: C.textTertiary,
       ...(Platform.OS === "ios" ? { transform: [{ translateY: 5 }] } : {}),
     },
-    bigInputUnitWrap: {
-      position: "absolute",
-      right: 18,
-      top: 0,
-      bottom: 0,
-      justifyContent: "center",
-    },
     bigInputUnit: {
+      // Leave room for the value even at large accessibility text sizes.
+      maxWidth: "30%",
       fontSize: 22,
       fontFamily: "Inter_600SemiBold",
       color: C.textSecondary,

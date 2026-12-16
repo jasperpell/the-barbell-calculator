@@ -6,6 +6,8 @@ import {
   contentTransition,
   frame,
   font,
+  lineLimit,
+  minimumScaleFactor,
   monospacedDigit,
   foregroundStyle,
 } from '@expo/ui/swift-ui/modifiers';
@@ -19,6 +21,8 @@ type AnimatedNumberProps = {
   color?: string;
   style?: StyleProp<ViewStyle>;
   frameAlignment?: 'leading' | 'center';
+  /** Shrink a single line to fit a constrained width. */
+  adjustsFontSizeToFit?: boolean;
   /** Size to the text when it sits next to an inline label. */
   inline?: boolean;
 };
@@ -29,6 +33,7 @@ export function AnimatedNumber({
   color,
   style,
   frameAlignment = 'center',
+  adjustsFontSizeToFit = false,
   inline = false,
 }: AnimatedNumberProps) {
   const C = useTheme();
@@ -51,6 +56,7 @@ export function AnimatedNumber({
     animation(Animation.spring(), numValue),
     monospacedDigit(),
     foregroundStyle(textColor),
+    ...(adjustsFontSizeToFit ? [lineLimit(1), minimumScaleFactor(0.1)] : []),
   ];
 
   if (isIOS && inline) {
@@ -69,13 +75,14 @@ export function AnimatedNumber({
   }
 
   return (
-    <View style={[{ minWidth: inline ? 0 : size * 3 }, style]}>
+    <View style={[{ minWidth: inline || adjustsFontSizeToFit ? 0 : size * 3 }, style]}>
       {/* Reserve the footprint in Yoga's first pass; SwiftUI measures asynchronously. */}
       <RNText
         accessible={!isIOS}
         accessibilityElementsHidden={isIOS}
         importantForAccessibility={isIOS ? 'no-hide-descendants' : 'auto'}
         allowFontScaling={false}
+        adjustsFontSizeToFit={!isIOS && adjustsFontSizeToFit}
         numberOfLines={1}
         style={{
           fontSize: size,
