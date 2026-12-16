@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/images/splash-icon.png" alt="The Barbell Calculator app icon" width="128" />
+  <img src="assets/images/icon.png" alt="The Barbell Calculator app icon" width="128" />
 </p>
 
 # The Barbell Calculator
@@ -15,9 +15,10 @@ Version 1.0 shipped on the US App Store on May 1, 2026. Version 1.0.4 added save
 ## Screenshots
 
 <p align="center">
-  <a href="assets/screenshots/barbell.webp"><img src="assets/screenshots/barbell.webp" alt="Barbell tab showing the plates needed to load 200 lb" width="32%" /></a>
-  <a href="assets/screenshots/pr.webp"><img src="assets/screenshots/pr.webp" alt="PR tab estimating a 168 lb one-rep max from 135 lb for 8 reps" width="32%" /></a>
-  <a href="assets/screenshots/inventory.webp"><img src="assets/screenshots/inventory.webp" alt="Inventory tab showing editable counts for each plate weight" width="32%" /></a>
+  <a href="assets/screenshots/calculate.webp"><img src="assets/screenshots/calculate.webp" alt="Calculate your lifts: Barbell tab showing 45, 25, 5, and 2.5 lb plates for a 200 lb target" width="23%" /></a>
+  <a href="assets/screenshots/customize.webp"><img src="assets/screenshots/customize.webp" alt="Customize everything: settings for a 45 lb bar, pounds, Gradient plate colors, and dark appearance" width="23%" /></a>
+  <a href="assets/screenshots/maximize.webp"><img src="assets/screenshots/maximize.webp" alt="Maximize your PR: estimated 168 lb one-rep max from 135 lb for 8 reps" width="23%" /></a>
+  <a href="assets/screenshots/gym.webp"><img src="assets/screenshots/gym.webp" alt="Made for your gym: Home inventory with 20 plates, six of them 45 lb" width="23%" /></a>
 </p>
 
 ## What it does
