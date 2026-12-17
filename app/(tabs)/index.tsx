@@ -13,7 +13,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect } from "expo-router";
 import Constants from "expo-constants";
 import * as StoreReview from "expo-store-review";
 import { Ionicons } from "@expo/vector-icons";
@@ -23,7 +23,7 @@ import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
-import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
+import { SettingsButton } from "@/components/SettingsButton";
 import {
   calculate,
   getColorMap,
@@ -64,7 +64,6 @@ export default function CalculatorScreen() {
   const webFontSize = webInputWidth
     ? Math.min(44, Math.max(1, Math.floor((webInputWidth - 2) / (0.7 * Math.max(1, targetInput.length)))))
     : 44;
-  const router = useRouter();
   const [showPlateSelector, setShowPlateSelector] = useState(false);
   const [showTargetPrompt, setShowTargetPrompt] = useState(false);
   const [showWeightErrorAlert, setShowWeightErrorAlert] = useState(false);
@@ -93,14 +92,6 @@ export default function CalculatorScreen() {
       };
     }, [cancelPendingReview])
   );
-
-  const handleSettingsPress = useCallback(() => {
-    cancelScheduledReview.current?.();
-    Haptics.selectionAsync();
-    router.push("/settings");
-  }, [router]);
-
-  const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress, cancelPendingReview);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -364,23 +355,7 @@ export default function CalculatorScreen() {
         <View>
           <View style={styles.headerRow}>
             <Text style={styles.heading}>Barbell</Text>
-            <Pressable
-              style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              onPressIn={settingsLongPressHandlers.onPressIn}
-              onLongPress={settingsLongPressHandlers.onLongPress}
-              delayLongPress={DEV_MENU_LONG_PRESS_DELAY_MS}
-              onPress={settingsLongPressHandlers.onPress}
-              accessibilityRole="button"
-              accessibilityLabel="Settings"
-              accessibilityHint="Open settings"
-            >
-              {Platform.OS === "ios" && (
-                <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.settingsBtnOverlay]} />
-              <Ionicons name="settings-outline" size={20} color={C.text} />
-            </Pressable>
+            <SettingsButton beforeOpen={cancelPendingReview} />
           </View>
         </View>
 
@@ -548,21 +523,6 @@ function makeStyles(C: ColorPalette) {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-    },
-    settingsBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
-    },
-    settingsBtnOverlay: {
-      backgroundColor: C.glassHighlight,
-      borderRadius: 18,
     },
     barbellContainer: {
       flex: 1,
