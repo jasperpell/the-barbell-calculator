@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/images/icon.png" alt="The Barbell Calculator app icon" width="128" />
+  <img src="assets/images/splash-icon.png" alt="The Barbell Calculator app icon" width="128" />
 </p>
 
 # The Barbell Calculator
