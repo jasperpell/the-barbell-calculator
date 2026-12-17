@@ -23,7 +23,7 @@ import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
-import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
+import { SettingsButton } from "@/components/SettingsButton";
 import {
   calculate,
   getColorMap,
@@ -32,7 +32,6 @@ import {
 } from "@/lib/calculator";
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { PlateSelectorModal } from "@/components/PlateSelectorModal";
-import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 import { ScreenFooter } from "@/components/ScreenFooter";
 import { promptTextInput } from "@/lib/native-prompt";
 import { shouldRequestReview } from "@/lib/review-prompt";
@@ -66,7 +65,6 @@ export default function CalculatorScreen() {
     ? Math.min(44, Math.max(1, Math.floor((webInputWidth - 2) / (0.7 * Math.max(1, targetInput.length)))))
     : 44;
   const [showPlateSelector, setShowPlateSelector] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
   const [showTargetPrompt, setShowTargetPrompt] = useState(false);
   const [showWeightErrorAlert, setShowWeightErrorAlert] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
@@ -94,14 +92,6 @@ export default function CalculatorScreen() {
       };
     }, [cancelPendingReview])
   );
-
-  const handleSettingsPress = useCallback(() => {
-    cancelScheduledReview.current?.();
-    Haptics.selectionAsync();
-    setShowSettings(true);
-  }, [setShowSettings]);
-
-  const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress, cancelPendingReview);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -137,7 +127,7 @@ export default function CalculatorScreen() {
 
   useEffect(() => {
     if (!reviewCheckPending || !isFocused) return;
-    if (showSettings || showPlateSelector || showTargetPrompt || showWeightErrorAlert) return;
+    if (showPlateSelector || showTargetPrompt || showWeightErrorAlert) return;
 
     let active = true;
     const timeout = setTimeout(async () => {
@@ -187,7 +177,6 @@ export default function CalculatorScreen() {
     showTargetPrompt,
     showWeightErrorAlert,
     showPlateSelector,
-    showSettings,
   ]);
 
   const selectedIncrement = useMemo(() => {
@@ -219,6 +208,14 @@ export default function CalculatorScreen() {
     return getColorMap(uniqueWeights, plateColorMode, plateColorBase);
   }, [inventory, plateColorMode, plateColorBase]);
 
+  const displayedPlates = useMemo(
+    () => (result?.plates ?? []).map((plate) => ({
+      ...plate,
+      color: plateColorMap[plate.weight] ?? plate.color,
+    })),
+    [result?.plates, plateColorMap],
+  );
+
   const platesPerSide = useMemo(
     () => (result?.plates ?? []).reduce((sum, p) => sum + p.count, 0),
     [result?.plates],
@@ -237,8 +234,6 @@ export default function CalculatorScreen() {
         inventory,
         maxSupportedWeight,
         unit,
-        plateColorMode,
-        plateColorBase,
       );
       return trial.success;
     },
@@ -251,8 +246,6 @@ export default function CalculatorScreen() {
       inventory,
       maxSupportedWeight,
       unit,
-      plateColorMode,
-      plateColorBase,
     ],
   );
 
@@ -366,29 +359,13 @@ export default function CalculatorScreen() {
         <View>
           <View style={styles.headerRow}>
             <Text style={styles.heading}>Barbell</Text>
-            <Pressable
-              style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-              onPressIn={settingsLongPressHandlers.onPressIn}
-              onLongPress={settingsLongPressHandlers.onLongPress}
-              delayLongPress={DEV_MENU_LONG_PRESS_DELAY_MS}
-              onPress={settingsLongPressHandlers.onPress}
-              accessibilityRole="button"
-              accessibilityLabel="Settings"
-              accessibilityHint="Open calculator settings"
-            >
-              {Platform.OS === "ios" && (
-                <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.settingsBtnOverlay]} />
-              <Ionicons name="settings-outline" size={20} color={C.text} />
-            </Pressable>
+            <SettingsButton beforeOpen={cancelPendingReview} />
           </View>
         </View>
 
         <View style={styles.barbellContainer}>
           <BarbellVisual
-            plates={result?.plates ?? []}
+            plates={displayedPlates}
             unit={unit}
             perSideWeight={result?.perSideWeight}
             totalWeight={result?.totalWeight}
@@ -525,11 +502,6 @@ export default function CalculatorScreen() {
         canSelectWeight={canSelectPlateWeight}
       />
 
-      <SettingsBottomSheet
-        visible={showSettings}
-        onClose={() => setShowSettings(false)}
-        page="barbell"
-      />
     </View>
   );
 }
@@ -555,21 +527,6 @@ function makeStyles(C: ColorPalette) {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
-    },
-    settingsBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
-    },
-    settingsBtnOverlay: {
-      backgroundColor: C.glassHighlight,
-      borderRadius: 18,
     },
     barbellContainer: {
       flex: 1,

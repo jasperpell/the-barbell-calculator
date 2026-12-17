@@ -21,11 +21,10 @@ import { AnimatedNumber } from "@/components/AnimatedNumber";
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
-import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
+import { SettingsButton } from "@/components/SettingsButton";
 import { calculatePR, getPRAlgorithmValue, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
 import { promptTextInput } from "@/lib/native-prompt";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
-import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 import { ScreenFooter } from "@/components/ScreenFooter";
 
 // Enable LayoutAnimation on Android
@@ -103,15 +102,7 @@ export default function PRScreen() {
   const { unit, targetInput, setTargetInput, prAlgorithms, prReps, setPRReps } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
-  const [showSettings, setShowSettings] = useState(false);
   const [showWeightModal, setShowWeightModal] = useState(false);
-
-  const handleSettingsPress = useCallback(() => {
-    Haptics.selectionAsync();
-    setShowSettings(true);
-  }, [setShowSettings]);
-
-  const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
 
@@ -175,22 +166,7 @@ export default function PRScreen() {
           <View style={styles.headerRow}>
             <Text style={styles.screenTitle}>PR</Text>
             <View style={styles.headerActions}>
-              <Pressable
-                style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.7 }]}
-                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-                onPressIn={settingsLongPressHandlers.onPressIn}
-                onLongPress={settingsLongPressHandlers.onLongPress}
-                delayLongPress={DEV_MENU_LONG_PRESS_DELAY_MS}
-                onPress={settingsLongPressHandlers.onPress}
-                accessibilityRole="button"
-                accessibilityLabel="Open settings"
-              >
-                {Platform.OS === "ios" && (
-                  <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-                )}
-                <View style={[StyleSheet.absoluteFill, styles.settingsBtnOverlay]} />
-                <Ionicons name="settings-outline" size={20} color={C.text} />
-              </Pressable>
+              <SettingsButton />
             </View>
           </View>
         </View>
@@ -293,8 +269,6 @@ export default function PRScreen() {
         </View>
       </ScreenFooter>
 
-      <SettingsBottomSheet visible={showSettings} onClose={() => setShowSettings(false)} page="pr" />
-
       {showWeightModal && (
         <WeightInputModalWeb
           unit={unit}
@@ -323,21 +297,6 @@ function makeStyles(C: ColorPalette) {
       fontFamily: "Inter_700Bold",
       color: C.text,
       letterSpacing: 0.37,
-    },
-    settingsBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
-    },
-    settingsBtnOverlay: {
-      backgroundColor: C.glassHighlight,
-      borderRadius: 18,
     },
     content: {
       flex: 1,

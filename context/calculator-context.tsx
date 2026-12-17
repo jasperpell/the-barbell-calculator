@@ -549,8 +549,9 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const result = useMemo<CalculationResult | null>(() => {
     if (!loaded) return null;
     if (effectiveTarget <= 0) return null;
-    return calculate(effectiveTarget, barWeight, inventory, maxSupportedWeight, unit, plateColorMode, plateColorBase);
-  }, [effectiveTarget, barWeight, inventory, loaded, maxSupportedWeight, unit, plateColorMode, plateColorBase]);
+    // Keep load and availability calculations stable when only the palette changes.
+    return calculate(effectiveTarget, barWeight, inventory, maxSupportedWeight, unit);
+  }, [effectiveTarget, barWeight, inventory, loaded, maxSupportedWeight, unit]);
 
   const value = useMemo<CalculatorContextValue>(
     () => ({
