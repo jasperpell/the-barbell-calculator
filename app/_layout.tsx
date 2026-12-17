@@ -38,7 +38,7 @@ function RootLayoutNav({ fontsReady }: { fontsReady: boolean }) {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.background }} onLayout={onLayout}>
       <KeyboardProvider>
-        <Stack screenOptions={{ headerBackTitle: "Back" }}>
+        <Stack screenOptions={{ headerBackButtonDisplayMode: "minimal" }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen
             name="settings"

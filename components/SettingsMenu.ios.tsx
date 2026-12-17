@@ -366,10 +366,7 @@ export function SettingsMenu() {
                 ]}
                 onPress={handleBack}
               >
-                <HStack spacing={4} modifiers={[fixedSize({ horizontal: true })]}>
-                  <Image systemName="chevron.backward" color={C.accent} size={17} />
-                  <Text modifiers={[foregroundStyle(C.accent)]}>Back</Text>
-                </HStack>
+                <Image systemName="chevron.backward" color={C.accent} size={17} />
               </Button>
             </ToolbarItem>
           </Toolbar.Content>
