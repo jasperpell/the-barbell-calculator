@@ -3,7 +3,6 @@ import { Alert } from "react-native";
 import { Host } from "@expo/ui";
 import {
   Button,
-  Circle,
   Form,
   HStack,
   Image,
@@ -22,11 +21,10 @@ import {
   accessibilityHint,
   accessibilityLabel,
   accessibilityValue,
-  background,
   buttonStyle,
   disabled,
+  fixedSize,
   foregroundStyle,
-  frame,
   monospacedDigit,
   navigationBarTitleDisplayMode,
   navigationTitle,
@@ -42,9 +40,7 @@ import * as StoreReview from "expo-store-review";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import {
-  calculatePR,
   DEFAULT_PLATE_COLOR_BASE,
-  getPRAlgorithmValue,
   PLATE_COLOR_OPTIONS,
   PlateColorMode,
   PR_ALGORITHM_LABELS,
@@ -101,15 +97,7 @@ function PlateColorSwatch({
     >
       <ZStack>
         {selected ? <Image systemName="circle" color={hex} size={34} /> : null}
-        <Circle
-          modifiers={[
-            frame({
-              width: selected ? 24 : 30,
-              height: selected ? 24 : 30,
-            }),
-            background(hex),
-          ]}
-        />
+        <Image systemName="circle.fill" color={hex} size={selected ? 24 : 30} />
       </ZStack>
     </Button>
   );
@@ -130,8 +118,6 @@ export function SettingsMenu() {
     setPlateColorBase,
     prAlgorithms,
     setPRAlgorithms,
-    targetInput,
-    prReps,
   } = useCalculator();
   const C = useTheme();
   const [reviewing, setReviewing] = useState(false);
@@ -150,13 +136,6 @@ export function SettingsMenu() {
   );
 
   const showColorSwatches = plateColorMode === "gradient" || plateColorMode === "solid";
-
-  const weightNum = parseFloat(targetInput || "0");
-  const hasValidInput = !isNaN(weightNum) && weightNum > 0 && (prReps || 0) > 0;
-  const prResult = useMemo(() => {
-    if (!hasValidInput) return null;
-    return calculatePR(weightNum, prReps, PR_ALGORITHMS);
-  }, [weightNum, prReps, hasValidInput]);
 
   const handleBarWeightPress = useCallback(() => {
     promptTextInput({
@@ -341,10 +320,10 @@ export function SettingsMenu() {
               {PR_ALGORITHMS.map((algo) => {
                 const isSelected = prAlgorithms.includes(algo);
                 const canDeselect = prAlgorithms.length > 1;
-                const value = prResult ? getPRAlgorithmValue(prResult, algo) : null;
                 return (
                   <Toggle
                     key={algo}
+                    label={PR_ALGORITHM_LABELS[algo]}
                     isOn={isSelected}
                     onIsOnChange={(isOn) => handleAlgorithmChange(algo, isOn)}
                     modifiers={[
@@ -352,19 +331,7 @@ export function SettingsMenu() {
                       disabled(isSelected && !canDeselect),
                       accessibilityLabel(`${PR_ALGORITHM_LABELS[algo]} algorithm`),
                     ]}
-                  >
-                    <Text>{PR_ALGORITHM_LABELS[algo]}</Text>
-                    {value !== null ? (
-                      <Text
-                        modifiers={[
-                          foregroundStyle({ type: "hierarchical", style: "secondary" }),
-                          monospacedDigit(),
-                        ]}
-                      >
-                        {`${value} ${unit}`}
-                      </Text>
-                    ) : null}
-                  </Toggle>
+                  />
                 );
               })}
             </Section>
@@ -393,12 +360,13 @@ export function SettingsMenu() {
               <Button
                 modifiers={[
                   buttonStyle("plain"),
+                  fixedSize({ horizontal: true }),
                   accessibilityLabel("Back"),
                   accessibilityHint("Return to the previous screen"),
                 ]}
                 onPress={handleBack}
               >
-                <HStack spacing={3}>
+                <HStack spacing={4} modifiers={[fixedSize({ horizontal: true })]}>
                   <Image systemName="chevron.backward" color={C.accent} size={17} />
                   <Text modifiers={[foregroundStyle(C.accent)]}>Back</Text>
                 </HStack>
