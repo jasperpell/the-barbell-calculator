@@ -14,6 +14,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
@@ -25,7 +26,6 @@ import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDe
 import { calculatePR, getPRAlgorithmValue, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
 import { promptTextInput } from "@/lib/native-prompt";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
-import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 import { ScreenFooter } from "@/components/ScreenFooter";
 
 // Enable LayoutAnimation on Android
@@ -103,13 +103,13 @@ export default function PRScreen() {
   const { unit, targetInput, setTargetInput, prAlgorithms, prReps, setPRReps } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
-  const [showSettings, setShowSettings] = useState(false);
+  const router = useRouter();
   const [showWeightModal, setShowWeightModal] = useState(false);
 
   const handleSettingsPress = useCallback(() => {
     Haptics.selectionAsync();
-    setShowSettings(true);
-  }, [setShowSettings]);
+    router.push("/settings");
+  }, [router]);
 
   const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress);
 
@@ -292,8 +292,6 @@ export default function PRScreen() {
           </Pressable>
         </View>
       </ScreenFooter>
-
-      <SettingsBottomSheet visible={showSettings} onClose={() => setShowSettings(false)} page="pr" />
 
       {showWeightModal && (
         <WeightInputModalWeb

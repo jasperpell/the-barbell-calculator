@@ -13,7 +13,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import Constants from "expo-constants";
 import * as StoreReview from "expo-store-review";
 import { Ionicons } from "@expo/vector-icons";
@@ -32,7 +32,6 @@ import {
 } from "@/lib/calculator";
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { PlateSelectorModal } from "@/components/PlateSelectorModal";
-import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 import { ScreenFooter } from "@/components/ScreenFooter";
 import { promptTextInput } from "@/lib/native-prompt";
 import { shouldRequestReview } from "@/lib/review-prompt";
@@ -65,8 +64,8 @@ export default function CalculatorScreen() {
   const webFontSize = webInputWidth
     ? Math.min(44, Math.max(1, Math.floor((webInputWidth - 2) / (0.7 * Math.max(1, targetInput.length)))))
     : 44;
+  const router = useRouter();
   const [showPlateSelector, setShowPlateSelector] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
   const [showTargetPrompt, setShowTargetPrompt] = useState(false);
   const [showWeightErrorAlert, setShowWeightErrorAlert] = useState(false);
   const [isFocused, setIsFocused] = useState(true);
@@ -98,8 +97,8 @@ export default function CalculatorScreen() {
   const handleSettingsPress = useCallback(() => {
     cancelScheduledReview.current?.();
     Haptics.selectionAsync();
-    setShowSettings(true);
-  }, [setShowSettings]);
+    router.push("/settings");
+  }, [router]);
 
   const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress, cancelPendingReview);
 
@@ -137,7 +136,7 @@ export default function CalculatorScreen() {
 
   useEffect(() => {
     if (!reviewCheckPending || !isFocused) return;
-    if (showSettings || showPlateSelector || showTargetPrompt || showWeightErrorAlert) return;
+    if (showPlateSelector || showTargetPrompt || showWeightErrorAlert) return;
 
     let active = true;
     const timeout = setTimeout(async () => {
@@ -187,7 +186,6 @@ export default function CalculatorScreen() {
     showTargetPrompt,
     showWeightErrorAlert,
     showPlateSelector,
-    showSettings,
   ]);
 
   const selectedIncrement = useMemo(() => {
@@ -375,7 +373,7 @@ export default function CalculatorScreen() {
               onPress={settingsLongPressHandlers.onPress}
               accessibilityRole="button"
               accessibilityLabel="Settings"
-              accessibilityHint="Open calculator settings"
+              accessibilityHint="Open settings"
             >
               {Platform.OS === "ios" && (
                 <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
@@ -525,11 +523,6 @@ export default function CalculatorScreen() {
         canSelectWeight={canSelectPlateWeight}
       />
 
-      <SettingsBottomSheet
-        visible={showSettings}
-        onClose={() => setShowSettings(false)}
-        page="barbell"
-      />
     </View>
   );
 }

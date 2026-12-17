@@ -16,6 +16,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, {
@@ -47,7 +48,6 @@ import {
   inventoryRowExiting,
 } from "@/components/plateRowAnimation";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
-import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 function PlateRow({
   weight,
@@ -547,8 +547,8 @@ function InventoryContent() {
   const [showAddPlateModal, setShowAddPlateModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPresetPicker, setShowPresetPicker] = useState(false);
+  const router = useRouter();
   const [showCreatePresetModal, setShowCreatePresetModal] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
 
   // True briefly after the active preset changes so rows use the short uniform fade
   // instead of the per-row edit animations (read from the animation worklets).
@@ -598,8 +598,8 @@ function InventoryContent() {
 
   const handleSettingsPress = useCallback(() => {
     Haptics.selectionAsync();
-    setShowSettings(true);
-  }, [setShowSettings]);
+    router.push("/settings");
+  }, [router]);
 
   const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress);
 
@@ -926,11 +926,6 @@ function InventoryContent() {
         />
       )}
 
-      <SettingsBottomSheet
-        visible={showSettings}
-        onClose={() => setShowSettings(false)}
-        page="inventory"
-      />
     </View>
   );
 }

@@ -40,6 +40,15 @@ function RootLayoutNav({ fontsReady }: { fontsReady: boolean }) {
       <KeyboardProvider>
         <Stack screenOptions={{ headerBackTitle: "Back" }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen
+            name="settings"
+            options={{
+              title: "Settings",
+              headerLargeTitle: true,
+              headerBackTitle: "Back",
+              headerBackButtonDisplayMode: "default",
+            }}
+          />
         </Stack>
       </KeyboardProvider>
     </GestureHandlerRootView>
