@@ -30,9 +30,11 @@ import {
   listRowBackground,
   listRowInsets,
   listRowSeparator,
+  listSectionMargins,
   monospacedDigit,
   navigationBarTitleDisplayMode,
   navigationTitle,
+  padding,
   pickerStyle,
   shapes,
   symbolEffect,
@@ -89,6 +91,12 @@ const SEGMENT_ROW_MODIFIERS = [
   listRowBackground("clear"),
   listRowSeparator("hidden"),
 ] as const;
+
+// A 32-point segmented control is centered in a transparent 52-point form row.
+// Compensate in the header so the row's rounded mask doesn't clip the control.
+function segmentedHeader(title: string) {
+  return <Text modifiers={[padding({ bottom: -10 })]}>{title}</Text>;
+}
 
 const PLATE_COLOR_LABELS: Record<string, string> = {
   "#FF453A": "Red",
@@ -237,7 +245,7 @@ export function SettingsMenu() {
               navigationBarTitleDisplayMode("large"),
             ]}
           >
-            <Section>
+            <Section modifiers={[listSectionMargins({ edges: "top", length: 10 })]}>
               <Button
                 modifiers={[
                   buttonStyle("plain"),
@@ -257,7 +265,7 @@ export function SettingsMenu() {
               </Button>
             </Section>
 
-            <Section title="Unit">
+            <Section header={segmentedHeader("Unit")}>
               <Picker
                 selection={unit}
                 onSelectionChange={(value) => {
@@ -272,7 +280,7 @@ export function SettingsMenu() {
               </Picker>
             </Section>
 
-            <Section title="Appearance">
+            <Section header={segmentedHeader("Appearance")}>
               <Picker
                 selection={appearance}
                 onSelectionChange={(value) => {
@@ -281,12 +289,15 @@ export function SettingsMenu() {
                     setAppearance(value);
                   }
                 }}
-                modifiers={[pickerStyle("menu")]}
-                label="Theme"
+                modifiers={[...SEGMENT_ROW_MODIFIERS, tint(C.accent)]}
+                label="Appearance"
               >
                 <Text modifiers={[tag("light")]}>Light</Text>
                 <Text modifiers={[tag("dark")]}>Dark</Text>
               </Picker>
+            </Section>
+
+            <Section title="Plate colors">
               {PLATE_COLOR_MODES.map(({ value, label, systemImage }) => {
                 const isSelected = plateColorMode === value;
                 return (
