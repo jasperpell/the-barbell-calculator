@@ -1,5 +1,5 @@
-import React, { useCallback, useMemo, useRef, useState } from "react";
-import { Alert } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert, Platform } from "react-native";
 import { Host } from "@expo/ui";
 import {
   Button,
@@ -16,12 +16,14 @@ import {
   Toggle,
   Toolbar,
   ToolbarItem,
+  useNativeState,
 } from "@expo/ui/swift-ui";
 import {
   accessibilityHint,
   accessibilityLabel,
   accessibilityValue,
   buttonStyle,
+  contentShape,
   disabled,
   fixedSize,
   foregroundStyle,
@@ -32,6 +34,8 @@ import {
   navigationBarTitleDisplayMode,
   navigationTitle,
   pickerStyle,
+  shapes,
+  symbolEffect,
   tag,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
@@ -50,6 +54,30 @@ import {
   type PRAlgorithm,
 } from "@/lib/calculator";
 import { promptTextInput } from "@/lib/native-prompt";
+
+const iosVersion = parseInt(String(Platform.Version), 10);
+
+function AlgorithmCheckmark({ selected, color }: { selected: boolean; color: string }) {
+  // Keep the symbol mounted so SwiftUI can reverse the effect on selection.
+  const hidden = useNativeState(!selected);
+  useEffect(() => {
+    hidden.value = !selected;
+  }, [hidden, selected]);
+
+  if (iosVersion < 17 && !selected) return null;
+  return (
+    <Image
+      systemName="checkmark"
+      color={color}
+      size={17}
+      modifiers={[
+        symbolEffect(iosVersion >= 26 ? { effect: "drawOff" } : { effect: "disappear" }, {
+          isActive: hidden,
+        }),
+      ]}
+    />
+  );
+}
 
 const WHITE_PLATE = "#E5E5EA";
 const VALID_DECIMAL_RE = /^\d+(\.\d*)?$/;
@@ -321,17 +349,22 @@ export function SettingsMenu() {
                 const isSelected = prAlgorithms.includes(algo);
                 const canDeselect = prAlgorithms.length > 1;
                 return (
-                  <Toggle
+                  <Button
                     key={algo}
-                    label={PR_ALGORITHM_LABELS[algo]}
-                    isOn={isSelected}
-                    onIsOnChange={(isOn) => handleAlgorithmChange(algo, isOn)}
+                    onPress={() => handleAlgorithmChange(algo, !isSelected)}
                     modifiers={[
-                      tint(C.accent),
+                      buttonStyle("plain"),
                       disabled(isSelected && !canDeselect),
                       accessibilityLabel(`${PR_ALGORITHM_LABELS[algo]} algorithm`),
+                      accessibilityValue(isSelected ? "Selected" : "Not selected"),
                     ]}
-                  />
+                  >
+                    <HStack modifiers={[contentShape(shapes.rectangle())]}>
+                      <Text>{PR_ALGORITHM_LABELS[algo]}</Text>
+                      <Spacer />
+                      <AlgorithmCheckmark selected={isSelected} color={C.accent} />
+                    </HStack>
+                  </Button>
                 );
               })}
             </Section>
