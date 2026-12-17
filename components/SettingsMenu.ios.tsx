@@ -7,7 +7,8 @@ import {
   HStack,
   Image,
   Label,
-  Menu,
+  NavigationDestination,
+  NavigationLink,
   NavigationStack,
   Picker,
   Section,
@@ -25,7 +26,11 @@ import {
   contentShape,
   disabled,
   fixedSize,
+  font,
   foregroundStyle,
+  frame,
+  labelStyle,
+  lineSpacing,
   listRowBackground,
   listRowInsets,
   listRowSeparator,
@@ -98,8 +103,23 @@ const solidBottom = listSectionMargins({ edges: "bottom", length: SEGMENT_INSET 
 const noTopMargin = listSectionMargins({ edges: "top", length: 0 });
 const segmentMargins = listSectionMargins({ edges: "vertical", length: 0 });
 
-function segmentedHeader(title: string) {
-  return <Text modifiers={[padding({ bottom: -SEGMENT_INSET })]}>{title}</Text>;
+// Align section headers with the 16-point outer edge of the cards and segmented controls.
+const HEADER_OUTSET = 16;
+
+function sectionHeader(title: string, compactBottom = false) {
+  return (
+    <Text
+      modifiers={[
+        frame({ maxWidth: Infinity, alignment: "leading" }),
+        padding({
+          horizontal: -HEADER_OUTSET,
+          ...(compactBottom ? { bottom: -SEGMENT_INSET } : {}),
+        }),
+      ]}
+    >
+      {title}
+    </Text>
+  );
 }
 
 const PLATE_COLOR_LABELS: Record<string, string> = {
@@ -148,37 +168,21 @@ function PlateColorMenu({ value, onSelect, availableColors }: {
   const colorInk = (hex: string) => C.isDark ? hex : LIGHT_MODE_INKS[hex] ?? hex;
 
   return (
-    <HStack>
-      <Text>Color</Text>
-      <Spacer />
-      <Menu
-        modifiers={[buttonStyle("plain"), accessibilityLabel("Color"), accessibilityValue(PLATE_COLOR_LABELS[value] ?? value)]}
-        label={
-          <HStack modifiers={[contentShape(shapes.rectangle())]}>
-            <Text modifiers={[foregroundStyle(colorInk(value))]}>
-              {PLATE_COLOR_LABELS[value] ?? value}
-            </Text>
-            <Image systemName="chevron.up.chevron.down" size={13} color={C.textSecondary} />
-          </HStack>
-        }
-      >
-        <Picker
-          label="Color"
-          selection={value}
-          onSelectionChange={(selection) => {
-            const color = availableColors.find((hex) => hex === selection);
-            if (color && color !== value) onSelect(color);
-          }}
-          modifiers={[pickerStyle("inline")]}
-        >
-          {availableColors.map((hex) => (
-            <Text key={hex} modifiers={[tag(hex), foregroundStyle(colorInk(hex))]}>
-              {PLATE_COLOR_LABELS[hex] ?? hex}
-            </Text>
-          ))}
-        </Picker>
-      </Menu>
-    </HStack>
+    <Picker
+      label="Color"
+      selection={value}
+      onSelectionChange={(selection) => {
+        const color = availableColors.find((hex) => hex === selection);
+        if (color && color !== value) onSelect(color);
+      }}
+      modifiers={[pickerStyle("menu"), tint(colorInk(value))]}
+    >
+      {availableColors.map((hex) => (
+        <Text key={hex} modifiers={[tag(hex), foregroundStyle(colorInk(hex))]}>
+          {PLATE_COLOR_LABELS[hex] ?? hex}
+        </Text>
+      ))}
+    </Picker>
   );
 }
 
@@ -218,7 +222,6 @@ export function SettingsMenu() {
     return PLATE_COLOR_OPTIONS;
   }, [plateColorMode]);
 
-  const styleLabel = PLATE_COLOR_MODES.find((mode) => mode.value === plateColorMode)?.label ?? plateColorMode;
   const showColorMenu = plateColorMode === "gradient" || plateColorMode === "solid";
 
   const handleBarWeightPress = useCallback(() => {
@@ -323,7 +326,7 @@ export function SettingsMenu() {
               </Button>
             </Section>
 
-            <Section header={segmentedHeader("Unit")} modifiers={[segmentMargins]}>
+            <Section header={sectionHeader("Unit", true)} modifiers={[segmentMargins]}>
               <Picker
                 selection={unit}
                 onSelectionChange={(value) => {
@@ -338,7 +341,7 @@ export function SettingsMenu() {
               </Picker>
             </Section>
 
-            <Section header={segmentedHeader("Appearance")} modifiers={[segmentMargins]}>
+            <Section header={sectionHeader("Appearance", true)} modifiers={[segmentMargins]}>
               <Picker
                 selection={appearance}
                 onSelectionChange={(value) => {
@@ -355,36 +358,20 @@ export function SettingsMenu() {
               </Picker>
             </Section>
 
-            <Section title="Plate colors" modifiers={[noTopMargin, solidBottom]}>
-              <HStack>
-                <Text>Style</Text>
-                <Spacer />
-                <Menu
-                  modifiers={[buttonStyle("plain"), accessibilityLabel("Style"), accessibilityValue(styleLabel)]}
-                  label={
-                    <HStack modifiers={[contentShape(shapes.rectangle())]}>
-                      <Text modifiers={[foregroundStyle(C.accent)]}>
-                        {styleLabel}
-                      </Text>
-                      <Image systemName="chevron.up.chevron.down" size={13} color={C.textSecondary} />
-                    </HStack>
-                  }
-                >
-                  <Picker
-                    label="Style"
-                    selection={plateColorMode}
-                    onSelectionChange={(value) => {
-                      const mode = PLATE_COLOR_MODES.find((item) => item.value === value);
-                      if (mode) handlePlateColorMode(mode.value);
-                    }}
-                    modifiers={[pickerStyle("inline")]}
-                  >
-                    {PLATE_COLOR_MODES.map(({ value, label, icon }) => (
-                      <Label key={value} title={label} systemImage={icon} modifiers={[tag(value)]} />
-                    ))}
-                  </Picker>
-                </Menu>
-              </HStack>
+            <Section header={sectionHeader("Plate colors")} modifiers={[noTopMargin, solidBottom]}>
+              <Picker
+                label="Style"
+                selection={plateColorMode}
+                onSelectionChange={(value) => {
+                  const mode = PLATE_COLOR_MODES.find((item) => item.value === value);
+                  if (mode) handlePlateColorMode(mode.value);
+                }}
+                modifiers={[pickerStyle("menu"), tint(C.accent), labelStyle("titleOnly")]}
+              >
+                {PLATE_COLOR_MODES.map(({ value, label, icon }) => (
+                  <Label key={value} title={label} systemImage={icon} modifiers={[tag(value)]} />
+                ))}
+              </Picker>
               {showColorMenu ? (
                 <PlateColorMenu
                   value={plateColorBase}
@@ -394,29 +381,16 @@ export function SettingsMenu() {
               ) : null}
             </Section>
 
-            <Section title="1RM Algorithms" modifiers={[noTopMargin, solidBottom]}>
-              {PR_ALGORITHMS.map((algo) => {
-                const isSelected = prAlgorithms.includes(algo);
-                const canDeselect = prAlgorithms.length > 1;
-                return (
-                  <Button
-                    key={algo}
-                    onPress={() => handleAlgorithmChange(algo, !isSelected)}
-                    modifiers={[
-                      buttonStyle("plain"),
-                      disabled(isSelected && !canDeselect),
-                      accessibilityLabel(`${PR_ALGORITHM_LABELS[algo]} algorithm`),
-                      accessibilityValue(isSelected ? "Selected" : "Not selected"),
-                    ]}
-                  >
-                    <HStack modifiers={[contentShape(shapes.rectangle())]}>
-                      <Text>{PR_ALGORITHM_LABELS[algo]}</Text>
-                      <Spacer />
-                      <AlgorithmCheckmark selected={isSelected} color={C.accent} />
-                    </HStack>
-                  </Button>
-                );
-              })}
+            <Section modifiers={[listSectionMargins({ edges: "top", length: 14 })]}>
+              <NavigationLink value="1rm-algorithms">
+                <HStack>
+                  <Text>1RM Algorithms</Text>
+                  <Spacer />
+                  <Text modifiers={[foregroundStyle(C.textSecondary)]}>
+                    {`${prAlgorithms.length} selected`}
+                  </Text>
+                </HStack>
+              </NavigationLink>
             </Section>
 
             <Section key="rating" modifiers={[listSectionMargins({ edges: "top", length: 14 })]}>
@@ -457,6 +431,54 @@ export function SettingsMenu() {
             </ToolbarItem>
           </Toolbar.Content>
         </Toolbar>
+
+        <NavigationDestination value="1rm-algorithms">
+          <Form
+            modifiers={[
+              navigationTitle("1RM Algorithms"),
+              navigationBarTitleDisplayMode("inline"),
+            ]}
+          >
+            <Section
+              modifiers={[noTopMargin, solidBottom]}
+              footer={
+                <Text
+                  modifiers={[
+                    font({ size: 13 }),
+                    foregroundStyle(C.textSecondary),
+                    lineSpacing(2),
+                    padding({ horizontal: -12 }),
+                  ]}
+                >
+                  Select which formulas to include when calculating your one-rep max. The selected algorithms get averaged to produce the estimation.
+                </Text>
+              }
+            >
+              {PR_ALGORITHMS.map((algo) => {
+                const isSelected = prAlgorithms.includes(algo);
+                const canDeselect = prAlgorithms.length > 1;
+                return (
+                  <Button
+                    key={algo}
+                    onPress={() => handleAlgorithmChange(algo, !isSelected)}
+                    modifiers={[
+                      buttonStyle("plain"),
+                      disabled(isSelected && !canDeselect),
+                      accessibilityLabel(`${PR_ALGORITHM_LABELS[algo]} algorithm`),
+                      accessibilityValue(isSelected ? "Selected" : "Not selected"),
+                    ]}
+                  >
+                    <HStack modifiers={[contentShape(shapes.rectangle())]}>
+                      <Text>{PR_ALGORITHM_LABELS[algo]}</Text>
+                      <Spacer />
+                      <AlgorithmCheckmark selected={isSelected} color={C.accent} />
+                    </HStack>
+                  </Button>
+                );
+              })}
+            </Section>
+          </Form>
+        </NavigationDestination>
       </NavigationStack>
     </Host>
   );
