@@ -8,16 +8,17 @@ A free, no-ads iPhone app that shows which plates to load for a target barbell w
 
 [![Download on the App Store](https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/en-us?size=250x83)](https://apps.apple.com/us/app/the-barbell-calculator/id6760909735)
 
-**App Store version 1.0.4** · Health & Fitness · English · iPhone, iOS 16.4 or later · © 2026 Aiden Pell
+**App Store version 1.0.5** · Health & Fitness · English · iPhone, iOS 16.4 or later · © 2026 Aiden Pell
 
-Version 1.0 shipped on the US App Store on May 1, 2026. The current App Store release (iOS build 10) adds saved plate combinations for different gyms. Version 1.0.5 is in development.
+Version 1.0 shipped on the US App Store on May 1, 2026. Version 1.0.4 added saved plate combinations for different gyms. The current App Store release is 1.0.5 (iOS build 13), with notes of bug fixes and improvements.
 
 ## Screenshots
 
 <p align="center">
-  <a href="assets/screenshots/barbell.webp"><img src="assets/screenshots/barbell.webp" alt="Barbell tab showing the plates needed to load 200 lb" width="32%" /></a>
-  <a href="assets/screenshots/pr.webp"><img src="assets/screenshots/pr.webp" alt="PR tab estimating a 168 lb one-rep max from 135 lb for 8 reps" width="32%" /></a>
-  <a href="assets/screenshots/inventory.webp"><img src="assets/screenshots/inventory.webp" alt="Inventory tab showing editable counts for each plate weight" width="32%" /></a>
+  <a href="assets/screenshots/calculate.webp"><img src="assets/screenshots/calculate.webp" alt="Calculate your lifts: Barbell tab showing 45, 25, 5, and 2.5 lb plates for a 200 lb target" width="23%" /></a>
+  <a href="assets/screenshots/customize.webp"><img src="assets/screenshots/customize.webp" alt="Customize everything: settings for a 45 lb bar, pounds, Gradient plate colors, and dark appearance" width="23%" /></a>
+  <a href="assets/screenshots/maximize.webp"><img src="assets/screenshots/maximize.webp" alt="Maximize your PR: estimated 168 lb one-rep max from 135 lb for 8 reps" width="23%" /></a>
+  <a href="assets/screenshots/gym.webp"><img src="assets/screenshots/gym.webp" alt="Made for your gym: Home inventory with 20 plates, six of them 45 lb" width="23%" /></a>
 </p>
 
 ## What it does
@@ -54,7 +55,7 @@ The App Store listing describes it as free, with no ads and no account. Bar weig
 
 ## Architecture
 
-Plate loading and one-rep-max math are pure functions in `lib/calculator.ts`. Loading is a greedy pass: subtract the bar, split what remains in half, then take the heaviest plates the inventory still has. A result that needs more than 10 plates per side is rejected. The one-rep-max helpers implement the six formulas above and average the ones that are turned on.
+Plate loading and one-rep-max math are pure functions in `lib/calculator.ts`. Loading subtracts the bar and splits what remains in half. Inventory quantities are total physical plates, so the plates available on one side are half that count, rounded down. `findBestPlateLoad` searches for an exact per-side load, or the closest load at or below the target, and it prefers fewer plates when the weight is the same. A load never uses more than 10 plates per side. The one-rep-max helpers implement the six formulas above and average the ones that are turned on.
 
 `context/calculator-context.tsx` holds the session: unit, target, bar weight, inventories, presets, appearance, plate colors, and PR settings. It persists that state with AsyncStorage under `platecalc_state_v2`, and migrates the older `platecalc_state_v1` key. `lib/storage-state.ts` repairs saved inventories and preset lists when stored data is malformed.
 
@@ -79,8 +80,8 @@ Where liquid glass is available, the tab bar uses Expo Router native tabs. Other
 GitHub Actions uses Node 22. Local iOS builds need Xcode.
 
 ```bash
-git clone https://github.com/jasperpell/Lift-Weight-Calculator.git
-cd Lift-Weight-Calculator
+git clone https://github.com/jasperpell/the-barbell-calculator.git
+cd the-barbell-calculator
 npm install
 npm start
 ```
@@ -122,7 +123,7 @@ The App Store privacy label says the app may collect Identifiers, Usage Data, an
 
 Aiden Pell designed the product and shipped it. The App Store seller is Aiden Jasper Pell.
 
-Implementation was AI-assisted. Commits in this history are from Aiden (git author Jasper Pell), GitHub Copilot's coding agent, the Replit agent in early March 2026, and one Cursor agent commit that rebuilt the iOS icon from `assets/icon/app-icon.svg`. The old Replit project files (`.replit`, `replit.md`) were removed in later commits.
+Implementation was AI-assisted. Commits in this history are from Aiden (git author Jasper Pell), GitHub Copilot's coding agent, the Replit agent in early March 2026, and Cursor agent commits, including the iOS icon rebuilt from `assets/icon/app-icon.svg`. The old Replit project files (`.replit`, `replit.md`) were removed in later commits.
 
 ## License
 
