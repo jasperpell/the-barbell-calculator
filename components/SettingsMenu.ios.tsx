@@ -25,6 +25,9 @@ import {
   disabled,
   fixedSize,
   foregroundStyle,
+  listRowBackground,
+  listRowInsets,
+  listRowSeparator,
   monospacedDigit,
   navigationBarTitleDisplayMode,
   navigationTitle,
@@ -52,6 +55,14 @@ import { promptTextInput } from "@/lib/native-prompt";
 const WHITE_PLATE = "#E5E5EA";
 const VALID_DECIMAL_RE = /^\d+(\.\d*)?$/;
 const SWATCH_COLUMNS = 5;
+
+/** Segmented pickers sit under a section header without the inset grouped pill. */
+const SEGMENT_ROW_MODIFIERS = [
+  pickerStyle("segmented"),
+  listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 }),
+  listRowBackground("clear"),
+  listRowSeparator("hidden"),
+] as const;
 
 function isValidWeight(clean: string): boolean {
   return VALID_DECIMAL_RE.test(clean) && parseFloat(clean) > 0;
@@ -246,7 +257,7 @@ export function SettingsMenu() {
                     setUnit(value);
                   }
                 }}
-                modifiers={[pickerStyle("segmented"), tint(C.accent)]}
+                modifiers={[...SEGMENT_ROW_MODIFIERS, tint(C.accent)]}
               >
                 <Text modifiers={[tag("kg")]}>kg</Text>
                 <Text modifiers={[tag("lb")]}>lb</Text>
@@ -309,7 +320,7 @@ export function SettingsMenu() {
                     setAppearance(value);
                   }
                 }}
-                modifiers={[pickerStyle("segmented"), tint(C.accent)]}
+                modifiers={[...SEGMENT_ROW_MODIFIERS, tint(C.accent)]}
               >
                 <Text modifiers={[tag("light")]}>Light</Text>
                 <Text modifiers={[tag("dark")]}>Dark</Text>
