@@ -374,14 +374,17 @@ export function SettingsMenu() {
                 modifiers={[
                   buttonStyle("plain"),
                   disabled(reviewing),
-                  accessibilityLabel("Review Barbell"),
-                  accessibilityHint("Rate Barbell on the App Store"),
+                  accessibilityLabel("Rate “The Barbell Calculator”"),
+                  accessibilityHint("Opens the App Store rating prompt"),
                 ]}
                 onPress={handleReview}
               >
-                <HStack>
-                  <Spacer />
-                  <Text modifiers={[foregroundStyle(C.accent)]}>Review Barbell</Text>
+                <HStack modifiers={[contentShape(shapes.rectangle())]}>
+                  <Label
+                    title="Rate “The Barbell Calculator”"
+                    systemImage="star"
+                    modifiers={[foregroundStyle(C.accent)]}
+                  />
                   <Spacer />
                 </HStack>
               </Button>
