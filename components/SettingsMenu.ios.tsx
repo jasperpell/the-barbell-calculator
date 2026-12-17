@@ -244,7 +244,21 @@ export function SettingsMenu() {
               </Picker>
             </Section>
 
-            <Section title="Plate Colors">
+            <Section title="Appearance">
+              <Picker
+                selection={appearance}
+                onSelectionChange={(value) => {
+                  if (value === "light" || value === "dark") {
+                    Haptics.selectionAsync();
+                    setAppearance(value);
+                  }
+                }}
+                modifiers={[pickerStyle("menu")]}
+                label="Theme"
+              >
+                <Text modifiers={[tag("light")]}>Light</Text>
+                <Text modifiers={[tag("dark")]}>Dark</Text>
+              </Picker>
               {PLATE_COLOR_MODES.map(({ value, label, systemImage }) => {
                 const isSelected = plateColorMode === value;
                 return (
@@ -300,22 +314,6 @@ export function SettingsMenu() {
                   })}
                 </Menu>
               ) : null}
-            </Section>
-
-            <Section title="Appearance">
-              <Picker
-                selection={appearance}
-                onSelectionChange={(value) => {
-                  if (value === "light" || value === "dark") {
-                    Haptics.selectionAsync();
-                    setAppearance(value);
-                  }
-                }}
-                modifiers={[...SEGMENT_ROW_MODIFIERS, tint(C.accent)]}
-              >
-                <Text modifiers={[tag("light")]}>Light</Text>
-                <Text modifiers={[tag("dark")]}>Dark</Text>
-              </Picker>
             </Section>
 
             <Section title="1RM Algorithms">
