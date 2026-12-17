@@ -208,6 +208,14 @@ export default function CalculatorScreen() {
     return getColorMap(uniqueWeights, plateColorMode, plateColorBase);
   }, [inventory, plateColorMode, plateColorBase]);
 
+  const displayedPlates = useMemo(
+    () => (result?.plates ?? []).map((plate) => ({
+      ...plate,
+      color: plateColorMap[plate.weight] ?? plate.color,
+    })),
+    [result?.plates, plateColorMap],
+  );
+
   const platesPerSide = useMemo(
     () => (result?.plates ?? []).reduce((sum, p) => sum + p.count, 0),
     [result?.plates],
@@ -226,8 +234,6 @@ export default function CalculatorScreen() {
         inventory,
         maxSupportedWeight,
         unit,
-        plateColorMode,
-        plateColorBase,
       );
       return trial.success;
     },
@@ -240,8 +246,6 @@ export default function CalculatorScreen() {
       inventory,
       maxSupportedWeight,
       unit,
-      plateColorMode,
-      plateColorBase,
     ],
   );
 
@@ -361,7 +365,7 @@ export default function CalculatorScreen() {
 
         <View style={styles.barbellContainer}>
           <BarbellVisual
-            plates={result?.plates ?? []}
+            plates={displayedPlates}
             unit={unit}
             perSideWeight={result?.perSideWeight}
             totalWeight={result?.totalWeight}

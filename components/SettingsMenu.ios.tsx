@@ -13,7 +13,6 @@ import {
   Section,
   Spacer,
   Text,
-  Toggle,
   Toolbar,
   ToolbarItem,
   useNativeState,
@@ -31,6 +30,7 @@ import {
   listRowInsets,
   listRowSeparator,
   listSectionMargins,
+  listSectionSpacing,
   monospacedDigit,
   navigationBarTitleDisplayMode,
   navigationTitle,
@@ -84,7 +84,6 @@ function AlgorithmCheckmark({ selected, color }: { selected: boolean; color: str
 const WHITE_PLATE = "#E5E5EA";
 const VALID_DECIMAL_RE = /^\d+(\.\d*)?$/;
 
-/** Segmented pickers sit under a section header without the inset grouped pill. */
 const SEGMENT_ROW_MODIFIERS = [
   pickerStyle("segmented"),
   listRowInsets({ top: 0, leading: 0, bottom: 0, trailing: 0 }),
@@ -92,10 +91,15 @@ const SEGMENT_ROW_MODIFIERS = [
   listRowSeparator("hidden"),
 ] as const;
 
-// A 32-point segmented control is centered in a transparent 52-point form row.
-// Compensate in the header so the row's rounded mask doesn't clip the control.
+// A 32-point control centered in a transparent 52-point row already
+// contributes 10 points on each side. Only solid rows need the bottom margin.
+const SEGMENT_INSET = (52 - 32) / 2;
+const solidBottom = listSectionMargins({ edges: "bottom", length: SEGMENT_INSET });
+const noTopMargin = listSectionMargins({ edges: "top", length: 0 });
+const segmentMargins = listSectionMargins({ edges: "vertical", length: 0 });
+
 function segmentedHeader(title: string) {
-  return <Text modifiers={[padding({ bottom: -10 })]}>{title}</Text>;
+  return <Text modifiers={[padding({ bottom: -SEGMENT_INSET })]}>{title}</Text>;
 }
 
 const PLATE_COLOR_LABELS: Record<string, string> = {
@@ -111,19 +115,72 @@ const PLATE_COLOR_LABELS: Record<string, string> = {
   "#E5E5EA": "White",
 };
 
+// Darker text variants keep bright plate colors readable on white rows.
+const LIGHT_MODE_INKS: Record<string, string> = {
+  "#FF453A": "#C52C24",
+  "#FF9F0A": "#A35100",
+  "#FFD60A": "#856900",
+  "#32D74B": "#147A30",
+  "#64D2FF": "#006D94",
+  "#0A84FF": "#0064CE",
+  "#BF5AF2": "#9135BD",
+  "#FF375F": "#C72049",
+  "#8E8E93": "#606065",
+  [WHITE_PLATE]: "#73737A",
+};
+
 function isValidWeight(clean: string): boolean {
   return VALID_DECIMAL_RE.test(clean) && parseFloat(clean) > 0;
 }
 
-const PLATE_COLOR_MODES: {
-  value: PlateColorMode;
-  label: string;
-  systemImage: "paintpalette" | "square.stack.3d.up" | "circle.fill";
-}[] = [
-  { value: "rainbow", label: "Rainbow", systemImage: "paintpalette" },
-  { value: "gradient", label: "Gradient", systemImage: "square.stack.3d.up" },
-  { value: "solid", label: "Solid", systemImage: "circle.fill" },
-];
+const PLATE_COLOR_MODES = [
+  { value: "rainbow", label: "Rainbow", icon: "circle.hexagonpath.fill" },
+  { value: "gradient", label: "Gradient", icon: "circle.lefthalf.filled" },
+  { value: "solid", label: "Solid", icon: "circle.fill" },
+] as const;
+
+function PlateColorMenu({ value, onSelect, availableColors }: {
+  value: string;
+  onSelect: (hex: string) => void;
+  availableColors: readonly string[];
+}) {
+  const C = useTheme();
+  const colorInk = (hex: string) => C.isDark ? hex : LIGHT_MODE_INKS[hex] ?? hex;
+
+  return (
+    <HStack>
+      <Text>Color</Text>
+      <Spacer />
+      <Menu
+        modifiers={[buttonStyle("plain"), accessibilityLabel("Color"), accessibilityValue(PLATE_COLOR_LABELS[value] ?? value)]}
+        label={
+          <HStack modifiers={[contentShape(shapes.rectangle())]}>
+            <Text modifiers={[foregroundStyle(colorInk(value))]}>
+              {PLATE_COLOR_LABELS[value] ?? value}
+            </Text>
+            <Image systemName="chevron.up.chevron.down" size={13} color={C.textSecondary} />
+          </HStack>
+        }
+      >
+        <Picker
+          label="Color"
+          selection={value}
+          onSelectionChange={(selection) => {
+            const color = availableColors.find((hex) => hex === selection);
+            if (color && color !== value) onSelect(color);
+          }}
+          modifiers={[pickerStyle("inline")]}
+        >
+          {availableColors.map((hex) => (
+            <Text key={hex} modifiers={[tag(hex), foregroundStyle(colorInk(hex))]}>
+              {PLATE_COLOR_LABELS[hex] ?? hex}
+            </Text>
+          ))}
+        </Picker>
+      </Menu>
+    </HStack>
+  );
+}
 
 export function SettingsMenu() {
   const router = useRouter();
@@ -136,12 +193,21 @@ export function SettingsMenu() {
     setAppearance,
     plateColorMode,
     setPlateColorMode,
-    plateColorBase,
+    plateColorBase: savedColor,
     setPlateColorBase,
     prAlgorithms,
     setPRAlgorithms,
   } = useCalculator();
-  const C = useTheme();
+  // Update the entire visible form together, without waiting for the covered tabs.
+  const [plateColorBase, previewColor] = React.useOptimistic(savedColor);
+  const C = useTheme(plateColorBase);
+  function selectColor(hex: string) {
+    Haptics.selectionAsync();
+    React.startTransition(() => {
+      previewColor(hex);
+      setPlateColorBase(hex);
+    });
+  }
   const [reviewing, setReviewing] = useState(false);
   const reviewInFlight = useRef(false);
 
@@ -152,8 +218,8 @@ export function SettingsMenu() {
     return PLATE_COLOR_OPTIONS;
   }, [plateColorMode]);
 
+  const styleLabel = PLATE_COLOR_MODES.find((mode) => mode.value === plateColorMode)?.label ?? plateColorMode;
   const showColorMenu = plateColorMode === "gradient" || plateColorMode === "solid";
-  const selectedColorLabel = PLATE_COLOR_LABELS[plateColorBase] ?? plateColorBase;
 
   const handleBarWeightPress = useCallback(() => {
     promptTextInput({
@@ -180,15 +246,6 @@ export function SettingsMenu() {
       setPlateColorMode(value);
     },
     [plateColorBase, setPlateColorBase, setPlateColorMode],
-  );
-
-  const handlePlateColorSelect = useCallback(
-    (hex: string) => {
-      if (hex === plateColorBase) return;
-      Haptics.selectionAsync();
-      setPlateColorBase(hex);
-    },
-    [plateColorBase, setPlateColorBase],
   );
 
   const handleAlgorithmChange = useCallback(
@@ -243,9 +300,10 @@ export function SettingsMenu() {
             modifiers={[
               navigationTitle("Settings"),
               navigationBarTitleDisplayMode("large"),
+              listSectionSpacing(10),
             ]}
           >
-            <Section modifiers={[listSectionMargins({ edges: "top", length: 10 })]}>
+            <Section modifiers={[listSectionMargins({ edges: "top", length: 10 }), solidBottom]}>
               <Button
                 modifiers={[
                   buttonStyle("plain"),
@@ -265,7 +323,7 @@ export function SettingsMenu() {
               </Button>
             </Section>
 
-            <Section header={segmentedHeader("Unit")}>
+            <Section header={segmentedHeader("Unit")} modifiers={[segmentMargins]}>
               <Picker
                 selection={unit}
                 onSelectionChange={(value) => {
@@ -280,7 +338,7 @@ export function SettingsMenu() {
               </Picker>
             </Section>
 
-            <Section header={segmentedHeader("Appearance")}>
+            <Section header={segmentedHeader("Appearance")} modifiers={[segmentMargins]}>
               <Picker
                 selection={appearance}
                 onSelectionChange={(value) => {
@@ -297,65 +355,46 @@ export function SettingsMenu() {
               </Picker>
             </Section>
 
-            <Section title="Plate colors">
-              {PLATE_COLOR_MODES.map(({ value, label, systemImage }) => {
-                const isSelected = plateColorMode === value;
-                return (
-                  <Button
-                    key={value}
-                    modifiers={[
-                      buttonStyle("plain"),
-                      accessibilityLabel(`${label} plate color mode`),
-                    ]}
-                    onPress={() => handlePlateColorMode(value)}
-                  >
-                    <HStack spacing={12}>
-                      <Label title={label} systemImage={systemImage} />
-                      <Spacer />
-                      {isSelected ? (
-                        <Image systemName="checkmark" color={C.accent} size={17} />
-                      ) : null}
-                    </HStack>
-                  </Button>
-                );
-              })}
-              {showColorMenu ? (
+            <Section title="Plate colors" modifiers={[noTopMargin, solidBottom]}>
+              <HStack>
+                <Text>Style</Text>
+                <Spacer />
                 <Menu
-                  modifiers={[
-                    buttonStyle("plain"),
-                    accessibilityLabel("Plate color"),
-                    accessibilityHint("Choose a plate color"),
-                    accessibilityValue(selectedColorLabel),
-                  ]}
+                  modifiers={[buttonStyle("plain"), accessibilityLabel("Style"), accessibilityValue(styleLabel)]}
                   label={
-                    <HStack>
-                      <Text>Color</Text>
-                      <Spacer />
-                      <Image systemName="circle.fill" color={plateColorBase} size={18} />
+                    <HStack modifiers={[contentShape(shapes.rectangle())]}>
+                      <Text modifiers={[foregroundStyle(C.accent)]}>
+                        {styleLabel}
+                      </Text>
+                      <Image systemName="chevron.up.chevron.down" size={13} color={C.textSecondary} />
                     </HStack>
                   }
                 >
-                  {availableColors.map((hex) => {
-                    const label = PLATE_COLOR_LABELS[hex] ?? hex;
-                    const isSelected = plateColorBase === hex;
-                    return (
-                      <Toggle
-                        key={hex}
-                        label={label}
-                        systemImage="circle.fill"
-                        isOn={isSelected}
-                        onIsOnChange={(isOn) => {
-                          if (isOn) handlePlateColorSelect(hex);
-                        }}
-                        modifiers={[foregroundStyle(hex)]}
-                      />
-                    );
-                  })}
+                  <Picker
+                    label="Style"
+                    selection={plateColorMode}
+                    onSelectionChange={(value) => {
+                      const mode = PLATE_COLOR_MODES.find((item) => item.value === value);
+                      if (mode) handlePlateColorMode(mode.value);
+                    }}
+                    modifiers={[pickerStyle("inline")]}
+                  >
+                    {PLATE_COLOR_MODES.map(({ value, label, icon }) => (
+                      <Label key={value} title={label} systemImage={icon} modifiers={[tag(value)]} />
+                    ))}
+                  </Picker>
                 </Menu>
+              </HStack>
+              {showColorMenu ? (
+                <PlateColorMenu
+                  value={plateColorBase}
+                  onSelect={selectColor}
+                  availableColors={availableColors}
+                />
               ) : null}
             </Section>
 
-            <Section title="1RM Algorithms">
+            <Section title="1RM Algorithms" modifiers={[noTopMargin, solidBottom]}>
               {PR_ALGORITHMS.map((algo) => {
                 const isSelected = prAlgorithms.includes(algo);
                 const canDeselect = prAlgorithms.length > 1;
@@ -380,7 +419,7 @@ export function SettingsMenu() {
               })}
             </Section>
 
-            <Section>
+            <Section key="rating" modifiers={[listSectionMargins({ edges: "top", length: 14 })]}>
               <Button
                 modifiers={[
                   buttonStyle("plain"),
