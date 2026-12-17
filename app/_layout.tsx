@@ -43,10 +43,8 @@ function RootLayoutNav({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen
             name="settings"
             options={{
-              title: "Settings",
-              headerLargeTitle: true,
-              headerBackTitle: "Back",
-              headerBackButtonDisplayMode: "default",
+              headerShown: false,
+              gestureEnabled: true,
             }}
           />
         </Stack>

@@ -1,53 +1,32 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React from "react";
-import { ScrollView } from "react-native";
 
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { useTheme } from "@/hooks/useTheme";
 
+/**
+ * Settings is a full-screen SwiftUI Form with its own navigation chrome.
+ * The Expo Router header stays hidden so large-title collapse is owned by
+ * SwiftUI and does not fight a React Native scroll view.
+ */
 export default function SettingsScreen() {
   const C = useTheme();
-  // In-app appearance is independent of the system style, so the bar uses an
-  // explicit grouped background that updates with Light and Dark.
-  const groupedBackground = C.isDark ? "#000000" : "#F2F2F7";
 
   return (
     <>
-      <ScrollView
-        style={{ flex: 1, backgroundColor: groupedBackground }}
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
-        testID="settings-screen"
-      >
-        <SettingsMenu />
-      </ScrollView>
+      <SettingsMenu />
       <StatusBar style={C.isDark ? "light" : "dark"} />
       <Stack.Screen
         options={{
-          contentStyle: { backgroundColor: groupedBackground },
-          headerUserInterfaceStyle: C.isDark ? "dark" : "light",
-          headerShadowVisible: false,
-          headerLargeTitleShadowVisible: false,
+          headerShown: false,
+          // Keep the interactive edge-swipe pop from the root stack.
+          gestureEnabled: true,
+          contentStyle: {
+            backgroundColor: C.isDark ? "#000000" : "#F2F2F7",
+          },
         }}
       />
-      <Stack.Header
-        transparent={false}
-        style={{
-          color: C.accent,
-          backgroundColor: groupedBackground,
-          shadowColor: "transparent",
-        }}
-        largeStyle={{
-          backgroundColor: groupedBackground,
-          shadowColor: "transparent",
-        }}
-      />
-      <Stack.Title large style={{ color: C.text }} largeStyle={{ color: C.text }}>
-        Settings
-      </Stack.Title>
-      <Stack.Screen.BackButton displayMode="default">Back</Stack.Screen.BackButton>
     </>
   );
 }
