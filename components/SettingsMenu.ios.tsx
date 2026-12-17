@@ -7,6 +7,7 @@ import {
   HStack,
   Image,
   Label,
+  Menu,
   NavigationStack,
   Picker,
   Section,
@@ -15,7 +16,6 @@ import {
   Toggle,
   Toolbar,
   ToolbarItem,
-  ZStack,
 } from "@expo/ui/swift-ui";
 import {
   accessibilityHint,
@@ -31,7 +31,6 @@ import {
   monospacedDigit,
   navigationBarTitleDisplayMode,
   navigationTitle,
-  padding,
   pickerStyle,
   tag,
   tint,
@@ -54,7 +53,6 @@ import { promptTextInput } from "@/lib/native-prompt";
 
 const WHITE_PLATE = "#E5E5EA";
 const VALID_DECIMAL_RE = /^\d+(\.\d*)?$/;
-const SWATCH_COLUMNS = 5;
 
 /** Segmented pickers sit under a section header without the inset grouped pill. */
 const SEGMENT_ROW_MODIFIERS = [
@@ -64,16 +62,21 @@ const SEGMENT_ROW_MODIFIERS = [
   listRowSeparator("hidden"),
 ] as const;
 
+const PLATE_COLOR_LABELS: Record<string, string> = {
+  "#FF453A": "Red",
+  "#FF9F0A": "Orange",
+  "#FFD60A": "Yellow",
+  "#32D74B": "Green",
+  "#64D2FF": "Sky Blue",
+  "#0A84FF": "Blue",
+  "#BF5AF2": "Purple",
+  "#FF375F": "Pink",
+  "#8E8E93": "Gray",
+  "#E5E5EA": "White",
+};
+
 function isValidWeight(clean: string): boolean {
   return VALID_DECIMAL_RE.test(clean) && parseFloat(clean) > 0;
-}
-
-function chunkColors(colors: string[], size: number): string[][] {
-  const rows: string[][] = [];
-  for (let i = 0; i < colors.length; i += size) {
-    rows.push(colors.slice(i, i + size));
-  }
-  return rows;
 }
 
 const PLATE_COLOR_MODES: {
@@ -85,34 +88,6 @@ const PLATE_COLOR_MODES: {
   { value: "gradient", label: "Gradient", systemImage: "square.stack.3d.up" },
   { value: "solid", label: "Solid", systemImage: "circle.fill" },
 ];
-
-function PlateColorSwatch({
-  hex,
-  selected,
-  onSelect,
-}: {
-  hex: string;
-  selected: boolean;
-  onSelect: (hex: string) => void;
-}) {
-  return (
-    <Button
-      modifiers={[
-        buttonStyle("plain"),
-        accessibilityLabel(`Select plate color ${hex}`),
-      ]}
-      onPress={() => {
-        Haptics.selectionAsync();
-        onSelect(hex);
-      }}
-    >
-      <ZStack>
-        {selected ? <Image systemName="circle" color={hex} size={34} /> : null}
-        <Image systemName="circle.fill" color={hex} size={selected ? 24 : 30} />
-      </ZStack>
-    </Button>
-  );
-}
 
 export function SettingsMenu() {
   const router = useRouter();
@@ -141,12 +116,8 @@ export function SettingsMenu() {
     return PLATE_COLOR_OPTIONS;
   }, [plateColorMode]);
 
-  const colorRows = useMemo(
-    () => chunkColors(availableColors, SWATCH_COLUMNS),
-    [availableColors],
-  );
-
-  const showColorSwatches = plateColorMode === "gradient" || plateColorMode === "solid";
+  const showColorMenu = plateColorMode === "gradient" || plateColorMode === "solid";
+  const selectedColorLabel = PLATE_COLOR_LABELS[plateColorBase] ?? plateColorBase;
 
   const handleBarWeightPress = useCallback(() => {
     promptTextInput({
@@ -173,6 +144,15 @@ export function SettingsMenu() {
       setPlateColorMode(value);
     },
     [plateColorBase, setPlateColorBase, setPlateColorMode],
+  );
+
+  const handlePlateColorSelect = useCallback(
+    (hex: string) => {
+      if (hex === plateColorBase) return;
+      Haptics.selectionAsync();
+      setPlateColorBase(hex);
+    },
+    [plateColorBase, setPlateColorBase],
   );
 
   const handleAlgorithmChange = useCallback(
@@ -286,29 +266,40 @@ export function SettingsMenu() {
                   </Button>
                 );
               })}
-              {showColorSwatches
-                ? colorRows.map((row) => (
-                    <HStack
-                      key={row.join("-")}
-                      spacing={12}
-                      modifiers={[padding({ vertical: 4 })]}
-                    >
-                      {row.map((hex) => (
-                        <PlateColorSwatch
-                          key={hex}
-                          hex={hex}
-                          selected={plateColorBase === hex}
-                          onSelect={setPlateColorBase}
-                        />
-                      ))}
-                      {row.length < SWATCH_COLUMNS
-                        ? Array.from({ length: SWATCH_COLUMNS - row.length }).map((_, index) => (
-                            <Spacer key={`pad-${index}`} />
-                          ))
-                        : null}
+              {showColorMenu ? (
+                <Menu
+                  modifiers={[
+                    buttonStyle("plain"),
+                    accessibilityLabel("Plate color"),
+                    accessibilityHint("Choose a plate color"),
+                    accessibilityValue(selectedColorLabel),
+                  ]}
+                  label={
+                    <HStack>
+                      <Text>Color</Text>
+                      <Spacer />
+                      <Image systemName="circle.fill" color={plateColorBase} size={18} />
                     </HStack>
-                  ))
-                : null}
+                  }
+                >
+                  {availableColors.map((hex) => {
+                    const label = PLATE_COLOR_LABELS[hex] ?? hex;
+                    const isSelected = plateColorBase === hex;
+                    return (
+                      <Toggle
+                        key={hex}
+                        label={label}
+                        systemImage="circle.fill"
+                        isOn={isSelected}
+                        onIsOnChange={(isOn) => {
+                          if (isOn) handlePlateColorSelect(hex);
+                        }}
+                        modifiers={[foregroundStyle(hex)]}
+                      />
+                    );
+                  })}
+                </Menu>
+              ) : null}
             </Section>
 
             <Section title="Appearance">
