@@ -209,7 +209,7 @@ export function SettingsMenu() {
               navigationBarTitleDisplayMode("large"),
             ]}
           >
-            <Section title="Barbell">
+            <Section>
               <Button
                 modifiers={[
                   buttonStyle("plain"),
