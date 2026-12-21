@@ -54,7 +54,6 @@ const PLATE_EXIT_DURATION_MS = 160;
 const PLATE_ENTER_DURATION_MS = 180;
 const OFF_SCREEN_DIST = 500;
 const ANIMATION_BUFFER_MS = 80;
-const COLOR_FADE_MS = 200;
 /** Duration (ms) for an element to fade out */
 const FADE_OUT_MS = 140;
 const FADE_IN_MS = 260;
@@ -476,31 +475,6 @@ function AnimatedPlateSummaryRow({
   );
 }
 
-function AnimatedSummaryDot({ color, styles }: { color: string; styles: ReturnType<typeof makeStyles> }) {
-  const [colorPair, setColorPair] = useState({ from: color, to: color });
-  const fade = useSharedValue(1);
-
-  useEffect(() => {
-    setColorPair((prev) => {
-      if (prev.to === color) return prev;
-      return { from: prev.to, to: color };
-    });
-  }, [color]);
-
-  useEffect(() => {
-    if (colorPair.from === colorPair.to) return;
-    fade.value = 0;
-    fade.value = withTiming(1, { duration: COLOR_FADE_MS });
-  }, [colorPair.from, colorPair.to, fade]);
-
-  const fadeStyle = useAnimatedStyle(() => ({ opacity: fade.value }));
-
-  return (
-    <View style={[styles.summaryDot, { backgroundColor: colorPair.from }]}>
-      <Animated.View style={[StyleSheet.absoluteFill, fadeStyle, { backgroundColor: colorPair.to }]} />
-    </View>
-  );
-}
 
 /** Fallback label text height used before the first onLayout measurement fires */
 const FALLBACK_LABEL_HEIGHT = 14;
@@ -585,6 +559,12 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
     const current = barbellDisplayedPlatesRef.current;
     const next = barbellPendingRef.current;
     if (platesFullKey(current) === platesFullKey(next)) return;
+
+    // Recolor existing plates in place, including when returning from Settings.
+    if (platesKey(current) === platesKey(next)) {
+      updateBarbellDisplayedPlates(next);
+      return;
+    }
 
     const currentExpanded = expandPlates(current);
     const nextExpanded = expandPlates(next);
@@ -742,12 +722,13 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
 
     if (!isFocusedRef.current && platesKey(displayedPlatesRef.current) === platesKey(plates)) {
       updateDisplayedPlates(plates);
+      updateBarbellDisplayedPlates(plates);
       return;
     }
 
     applyPlatesChange();
     runBarbellTransition();
-  }, [plates, applyPlatesChange, runBarbellTransition, updateDisplayedPlates]);
+  }, [plates, applyPlatesChange, runBarbellTransition, updateDisplayedPlates, updateBarbellDisplayedPlates]);
 
   useEffect(() => {
     if (!isFocused) {
@@ -1079,7 +1060,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                             : undefined
                         }
                       >
-                        <AnimatedSummaryDot color={plate.color} styles={styles} />
+                        <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
                         <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
                       </AnimatedPlateSummaryRow>
                     );

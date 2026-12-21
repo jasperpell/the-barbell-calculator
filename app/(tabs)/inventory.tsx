@@ -31,7 +31,7 @@ import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { getTabBarFooterPadding } from "@/constants/layout";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
-import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
+import { SettingsButton } from "@/components/SettingsButton";
 import { getColorMap } from "@/lib/calculator";
 import { promptTextInput, supportsNativeTextPrompt } from "@/lib/native-prompt";
 import { InventoryPreset } from "@/lib/storage-state";
@@ -47,7 +47,6 @@ import {
   inventoryRowExiting,
 } from "@/components/plateRowAnimation";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
-import { SettingsBottomSheet } from "@/components/SettingsBottomSheet";
 
 function PlateRow({
   weight,
@@ -548,7 +547,6 @@ function InventoryContent() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPresetPicker, setShowPresetPicker] = useState(false);
   const [showCreatePresetModal, setShowCreatePresetModal] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
 
   // True briefly after the active preset changes so rows use the short uniform fade
   // instead of the per-row edit animations (read from the animation worklets).
@@ -595,13 +593,6 @@ function InventoryContent() {
     markPresetSwitch();
     deleteActivePreset();
   }, [markPresetSwitch, deleteActivePreset]);
-
-  const handleSettingsPress = useCallback(() => {
-    Haptics.selectionAsync();
-    setShowSettings(true);
-  }, [setShowSettings]);
-
-  const settingsLongPressHandlers = useDevMenuLongPress(handleSettingsPress);
 
   const colorMap = useMemo(() => {
     const uniqueWeightsSet = inventory.reduce((acc, p) => {
@@ -733,23 +724,7 @@ function InventoryContent() {
             )}
           </View>
           <View style={styles.headerActions}>
-            <Pressable
-              style={({ pressed }) => [styles.glassButton, pressed && { opacity: 0.7 }]}
-              hitSlop={HIT_SLOP}
-              onPressIn={settingsLongPressHandlers.onPressIn}
-              onLongPress={settingsLongPressHandlers.onLongPress}
-              delayLongPress={DEV_MENU_LONG_PRESS_DELAY_MS}
-              onPress={settingsLongPressHandlers.onPress}
-              accessibilityRole="button"
-              accessibilityLabel="Settings"
-              accessibilityHint="Open settings"
-            >
-              {Platform.OS === "ios" && (
-                <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
-              <Ionicons name="settings-outline" size={20} color={C.text} />
-            </Pressable>
+            <SettingsButton hitSlop={8} />
             <FadeWhenDisabled disabled={isDefaultPreset}>
               <Pressable
                 style={({ pressed }) => [
@@ -926,11 +901,6 @@ function InventoryContent() {
         />
       )}
 
-      <SettingsBottomSheet
-        visible={showSettings}
-        onClose={() => setShowSettings(false)}
-        page="inventory"
-      />
     </View>
   );
 }
