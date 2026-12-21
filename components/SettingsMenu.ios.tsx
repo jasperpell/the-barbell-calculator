@@ -157,6 +157,7 @@ const PLATE_COLOR_MODES = [
   { value: "rainbow", label: "Rainbow", icon: "circle.hexagonpath.fill" },
   { value: "gradient", label: "Gradient", icon: "circle.lefthalf.filled" },
   { value: "solid", label: "Solid", icon: "circle.fill" },
+  { value: "ipf", label: "IPF", icon: "flag.fill" },
 ] as const;
 
 function PlateColorMenu({ value, onSelect, availableColors }: {

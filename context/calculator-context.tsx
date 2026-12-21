@@ -20,6 +20,7 @@ import {
   calculate,
   DEFAULT_PLATE_COLOR_BASE,
   getMaxSupportedTotalWeight,
+  isPlateColorMode,
 } from "@/lib/calculator";
 import {
   InventoryPreset,
@@ -220,9 +221,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
           setAppearanceState(savedAppearance);
 
           const savedPlateColorMode: PlateColorMode =
-            (saved.plateColorMode === "rainbow" || saved.plateColorMode === "gradient" || saved.plateColorMode === "solid")
-              ? saved.plateColorMode
-              : "rainbow";
+            isPlateColorMode(saved.plateColorMode) ? saved.plateColorMode : "rainbow";
           const savedPlateColorBase: string =
             typeof saved.plateColorBase === "string" && saved.plateColorBase.startsWith("#")
               ? saved.plateColorBase

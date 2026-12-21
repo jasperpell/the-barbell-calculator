@@ -2,10 +2,17 @@ import test from "node:test";
 import assert from "node:assert";
 import {
   generateSpectrumColors,
+  generateIpfColors,
+  getColorMap,
+  getAccentColor,
+  isPlateColorMode,
   calculate,
   getMaxSupportedTotalWeight,
   getRemainingInventory,
   calculatePR,
+  IPF_KG_COLORS,
+  IPF_LB_COLORS,
+  IPF_NEUTRAL_GRAY,
 } from "./calculator";
 
 test("calculatePR with empty algorithms array defaults to all active", () => {
@@ -97,6 +104,109 @@ test("generateSpectrumColors handles empty input", () => {
   const weights: number[] = [];
   const colors = generateSpectrumColors(weights);
   assert.deepStrictEqual(colors, {});
+});
+
+test("isPlateColorMode accepts the four saved styles", () => {
+  assert.strictEqual(isPlateColorMode("rainbow"), true);
+  assert.strictEqual(isPlateColorMode("gradient"), true);
+  assert.strictEqual(isPlateColorMode("solid"), true);
+  assert.strictEqual(isPlateColorMode("ipf"), true);
+  assert.strictEqual(isPlateColorMode("IPF"), false);
+  assert.strictEqual(isPlateColorMode("auto"), false);
+  assert.strictEqual(isPlateColorMode(undefined), false);
+});
+
+test("getAccentColor uses red for rainbow and IPF", () => {
+  assert.strictEqual(getAccentColor("rainbow", "#32D74B"), "#FF453A");
+  assert.strictEqual(getAccentColor("ipf", "#32D74B"), "#FF453A");
+  assert.strictEqual(getAccentColor("gradient", "#32D74B"), "#32D74B");
+  assert.strictEqual(getAccentColor("solid", "#0A84FF"), "#0A84FF");
+});
+
+test("generateIpfColors maps kilogram competition plates", () => {
+  const weights = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5, 0.25];
+  const colors = generateIpfColors(weights, "kg");
+
+  assert.strictEqual(colors[25], IPF_KG_COLORS[25]);
+  assert.strictEqual(colors[20], IPF_KG_COLORS[20]);
+  assert.strictEqual(colors[15], IPF_KG_COLORS[15]);
+  assert.strictEqual(colors[10], IPF_KG_COLORS[10]);
+  assert.strictEqual(colors[5], IPF_KG_COLORS[5]);
+  assert.strictEqual(colors[2.5], IPF_KG_COLORS[2.5]);
+  assert.strictEqual(colors[1.25], IPF_KG_COLORS[1.25]);
+  assert.strictEqual(colors[0.5], IPF_KG_COLORS[0.5]);
+  assert.strictEqual(colors[0.25], IPF_KG_COLORS[0.25]);
+  assert.strictEqual(colors[0.5], colors[0.25]);
+});
+
+test("generateIpfColors maps pound competition plates and uses black for 10 lb", () => {
+  const weights = [55, 45, 35, 25, 10];
+  const colors = generateIpfColors(weights, "lb");
+
+  assert.strictEqual(colors[55], IPF_LB_COLORS[55]);
+  assert.strictEqual(colors[45], IPF_LB_COLORS[45]);
+  assert.strictEqual(colors[35], IPF_LB_COLORS[35]);
+  assert.strictEqual(colors[25], IPF_LB_COLORS[25]);
+  assert.strictEqual(colors[10], IPF_LB_COLORS[10]);
+  assert.strictEqual(colors[10], IPF_KG_COLORS[2.5]);
+});
+
+test("generateIpfColors uses neutral gray for non-competition weights", () => {
+  const kgColors = generateIpfColors([25, 7.5, 20], "kg");
+  assert.strictEqual(kgColors[25], IPF_KG_COLORS[25]);
+  assert.strictEqual(kgColors[7.5], IPF_NEUTRAL_GRAY);
+
+  const lbColors = generateIpfColors([45, 5, 2.5, 15], "lb");
+  assert.strictEqual(lbColors[45], IPF_LB_COLORS[45]);
+  assert.strictEqual(lbColors[5], IPF_NEUTRAL_GRAY);
+  assert.strictEqual(lbColors[2.5], IPF_NEUTRAL_GRAY);
+  assert.strictEqual(lbColors[15], IPF_NEUTRAL_GRAY);
+});
+
+test("generateIpfColors does not reuse kilogram colors for the same pound weight", () => {
+  const kgColors = generateIpfColors([25, 20, 10], "kg");
+  const lbColors = generateIpfColors([25, 20, 10], "lb");
+
+  assert.strictEqual(kgColors[25], IPF_KG_COLORS[25]);
+  assert.strictEqual(lbColors[25], IPF_LB_COLORS[25]);
+  assert.notStrictEqual(kgColors[25], lbColors[25]);
+  assert.strictEqual(kgColors[20], IPF_KG_COLORS[20]);
+  assert.strictEqual(lbColors[20], IPF_NEUTRAL_GRAY);
+  assert.strictEqual(kgColors[10], IPF_KG_COLORS[10]);
+  assert.strictEqual(lbColors[10], IPF_LB_COLORS[10]);
+});
+
+test("generateIpfColors colors every plate gray when the unit is missing", () => {
+  const colors = generateIpfColors([25, 20], undefined);
+  assert.strictEqual(colors[25], IPF_NEUTRAL_GRAY);
+  assert.strictEqual(colors[20], IPF_NEUTRAL_GRAY);
+});
+
+test("getColorMap uses IPF colors when the style is ipf", () => {
+  const colors = getColorMap([25, 20, 5, 2.5], "ipf", "#32D74B", "kg");
+  assert.strictEqual(colors[25], IPF_KG_COLORS[25]);
+  assert.strictEqual(colors[20], IPF_KG_COLORS[20]);
+  assert.strictEqual(colors[5], IPF_KG_COLORS[5]);
+  assert.strictEqual(colors[2.5], IPF_KG_COLORS[2.5]);
+});
+
+test("calculate assigns IPF colors from the active unit", () => {
+  const inventory = [
+    { weight: 25, quantity: 2 },
+    { weight: 5, quantity: 2 },
+    { weight: 2.5, quantity: 2 },
+  ];
+  const result = calculate(85, 20, inventory, 85, "kg", "ipf");
+
+  assert.strictEqual(result.success, true);
+  assert.deepStrictEqual(
+    result.plates.map(({ weight, color }) => ({ weight, color })),
+    [
+      { weight: 25, color: IPF_KG_COLORS[25] },
+      { weight: 5, color: IPF_KG_COLORS[5] },
+      { weight: 2.5, color: IPF_KG_COLORS[2.5] },
+    ],
+  );
 });
 
 test("generateSpectrumColors generates spectrum from heaviest to lightest", () => {
