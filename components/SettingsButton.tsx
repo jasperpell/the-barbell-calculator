@@ -1,60 +1,41 @@
-import React from "react";
-import { Platform, Pressable, StyleSheet, View } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
-import { BlurView } from "expo-blur";
-import * as Haptics from "expo-haptics";
+import React, { useCallback } from "react";
 import { useRouter } from "expo-router";
 
-import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
-import { useTheme } from "@/hooks/useTheme";
+import { CircularMenuButton } from "@/components/CircularMenuButton";
+import { DEV_MENU_LONG_PRESS_DELAY_MS } from "@/hooks/useDevMenuLongPress";
+import { showDevMenuAlert } from "@/lib/dev-menu";
 
 type SettingsButtonProps = {
   beforeOpen?: () => void;
   hitSlop?: number;
 };
 
-export function SettingsButton({ beforeOpen, hitSlop = 4 }: SettingsButtonProps) {
-  const C = useTheme();
+export function SettingsButton({ beforeOpen, hitSlop = 0 }: SettingsButtonProps) {
   const router = useRouter();
-  const handlers = useDevMenuLongPress(() => {
+
+  const handlePress = useCallback(() => {
     beforeOpen?.();
-    Haptics.selectionAsync();
     router.push("/settings");
-  }, beforeOpen);
+  }, [beforeOpen, router]);
+
+  const handleLongPress = useCallback(() => {
+    beforeOpen?.();
+    showDevMenuAlert();
+  }, [beforeOpen]);
 
   return (
-    <Pressable
-      {...handlers}
-      delayLongPress={DEV_MENU_LONG_PRESS_DELAY_MS}
+    <CircularMenuButton
+      systemImage="gearshape"
+      ioniconName="settings-outline"
+      variant="glass"
+      size={44}
+      iconSize={17}
+      ioniconSize={22}
       hitSlop={hitSlop}
-      accessibilityRole="button"
+      onPress={handlePress}
+      onLongPress={handleLongPress}
+      longPressDelayMs={DEV_MENU_LONG_PRESS_DELAY_MS}
       accessibilityLabel="Settings"
-      style={({ pressed }) => [
-        styles.button,
-        {
-          borderColor: C.glassBorder,
-          backgroundColor: Platform.OS === "ios" ? "transparent" : C.glassBg,
-        },
-        pressed && { opacity: 0.7 },
-      ]}
-    >
-      {Platform.OS === "ios" && (
-        <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-      )}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: C.glassHighlight, borderRadius: 18 }]} />
-      <Ionicons name="settings-outline" size={20} color={C.text} />
-    </Pressable>
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-});

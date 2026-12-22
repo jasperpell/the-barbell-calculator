@@ -204,15 +204,16 @@ export function getPlateOutlineColor(
 }
 
 /**
- * Returns "#000000" for light hex colors and "#FFFFFF" for dark hex colors,
- * based on perceived luminance. Use this to ensure text/icons on an accent-
- * colored background are always legible.
+ * Returns "#000000" or "#FFFFFF" for text/icons on an accent-colored
+ * background, keeping white whenever it meets the 3:1 WCAG AA minimum for
+ * bold text and UI glyphs.
  */
+const WHITE_RGB = { r: 255, g: 255, b: 255 };
+
 export function getContrastTextColor(hex: string): string {
   const c = hexToRgbComponents(hex);
   if (!c) return "#FFFFFF";
-  const luminance = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
-  return luminance > 0.6 ? "#000000" : "#FFFFFF";
+  return contrastRatio(c, WHITE_RGB) >= 3.0 ? "#FFFFFF" : "#000000";
 }
 
 /** Lightens a hex color by blending it toward white by the given amount (0–1). */
