@@ -209,6 +209,31 @@ test("calculate assigns IPF colors from the active unit", () => {
   );
 });
 
+test("calculate assigns IPF pound colors and gray for non-competition weights", () => {
+  const inventory = [
+    { weight: 45, quantity: 2 },
+    { weight: 35, quantity: 2 },
+    { weight: 25, quantity: 2 },
+    { weight: 10, quantity: 2 },
+    { weight: 5, quantity: 2 },
+    { weight: 2.5, quantity: 2 },
+  ];
+  const result = calculate(290, 45, inventory, 290, "lb", "ipf");
+
+  assert.strictEqual(result.success, true);
+  assert.deepStrictEqual(
+    result.plates.map(({ weight, color }) => ({ weight, color })),
+    [
+      { weight: 45, color: IPF_LB_COLORS[45] },
+      { weight: 35, color: IPF_LB_COLORS[35] },
+      { weight: 25, color: IPF_LB_COLORS[25] },
+      { weight: 10, color: IPF_LB_COLORS[10] },
+      { weight: 5, color: IPF_NEUTRAL_GRAY },
+      { weight: 2.5, color: IPF_NEUTRAL_GRAY },
+    ],
+  );
+});
+
 test("generateSpectrumColors generates spectrum from heaviest to lightest", () => {
   // Typical usage: sorted weights
   const weights = [45, 35, 25, 10];

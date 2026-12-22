@@ -16,7 +16,7 @@ import { AnimatedNumber } from "@/components/AnimatedNumber";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { PlateResult } from "@/lib/calculator";
-import { ColorPalette } from "@/constants/colors";
+import { ColorPalette, getPlateOutlineColor } from "@/constants/colors";
 import { useTheme } from "@/hooks/useTheme";
 import {
   plateRowLayoutTransition,
@@ -249,9 +249,10 @@ interface AnimatedPlateProps {
   marginRight: number;
   weightToRankMap: Map<number, number>;
   distinctWeightsCount: number;
+  isDark: boolean;
 }
 
-function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plateWidth, marginRight, weightToRankMap, distinctWeightsCount }: AnimatedPlateProps) {
+function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plateWidth, marginRight, weightToRankMap, distinctWeightsCount, isDark }: AnimatedPlateProps) {
   const initialX = phase === "entering" ? (side === "left" ? -OFF_SCREEN_DIST : OFF_SCREEN_DIST) : 0;
   const tx = useSharedValue(initialX);
 
@@ -297,6 +298,7 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
 
   const height = plateDimensionFromWeight(plate.weight, maxPlateHeight, weightToRankMap, distinctWeightsCount);
   const width = plateDimensionFromWeight(plate.weight, plateWidth, weightToRankMap, distinctWeightsCount);
+  const outlineColor = getPlateOutlineColor(plate.color, isDark);
   return (
     <Animated.View style={[animStyle, { marginRight }]}>
       <View
@@ -306,6 +308,7 @@ function AnimatedPlate({ plate, side, index, total, phase, maxPlateHeight, plate
             width,
             height,
             backgroundColor: plate.color,
+            ...(outlineColor ? { borderColor: outlineColor, borderWidth: StyleSheet.hairlineWidth } : null),
           },
         ]}
       />
@@ -321,6 +324,7 @@ function AnimatedPlateStack({
   phase,
   weightToRankMap,
   distinctWeightsCount,
+  isDark,
 }: {
   plates: PlateResult[];
   align: "left" | "right";
@@ -329,6 +333,7 @@ function AnimatedPlateStack({
   phase: AnimPhase;
   weightToRankMap: Map<number, number>;
   distinctWeightsCount: number;
+  isDark: boolean;
 }) {
   return (
     <View
@@ -349,6 +354,7 @@ function AnimatedPlateStack({
           plateWidth={plateWidth}
           weightToRankMap={weightToRankMap}
           distinctWeightsCount={distinctWeightsCount}
+          isDark={isDark}
           marginRight={index === plates.length - 1 ? 0 : PLATE_SPACING}
         />
       ))}
@@ -917,6 +923,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             phase={barbellAnimPhase}
             weightToRankMap={weightToRankMap}
             distinctWeightsCount={distinctWeightsCount}
+            isDark={C.isDark}
           />
         </View>
         <View style={[staticStyles.sideWrap, staticStyles.sideWrapRight]}>
@@ -928,6 +935,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
             phase={barbellAnimPhase}
             weightToRankMap={weightToRankMap}
             distinctWeightsCount={distinctWeightsCount}
+            isDark={C.isDark}
           />
         </View>
       </View>
@@ -1039,6 +1047,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                     const phase = platePhases.get(key) ?? "idle";
                     const pos = summaryPositions.get(key);
                     const isFirstColumn = (pos?.left ?? 0) === 0;
+                    const outlineColor = getPlateOutlineColor(plate.color, C.isDark);
 
                     return (
                       <AnimatedPlateSummaryRow
@@ -1060,7 +1069,13 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                             : undefined
                         }
                       >
-                        <View style={[styles.summaryDot, { backgroundColor: plate.color }]} />
+                        <View
+                          style={[
+                            styles.summaryDot,
+                            { backgroundColor: plate.color },
+                            outlineColor ? { borderColor: outlineColor, borderWidth: StyleSheet.hairlineWidth } : null,
+                          ]}
+                        />
                         <Text style={styles.summaryText}>{plate.weight} {unit}</Text>
                       </AnimatedPlateSummaryRow>
                     );

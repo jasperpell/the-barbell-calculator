@@ -3,17 +3,32 @@ import { StyleSheet } from "react-native";
 import Animated, { ZoomIn, ZoomOut } from "react-native-reanimated";
 
 import { plateRowLayoutTransition } from "@/components/plateRowAnimation";
+import { getPlateOutlineColor } from "@/constants/colors";
+import { useTheme } from "@/hooks/useTheme";
 
 export const PLATE_DOT_SIZE = 14;
 export const PLATE_DOT_GAP = 8;
 
-function PlateDot({ color, dimmed }: { color: string; dimmed?: boolean }) {
+function PlateDot({
+  color,
+  outlineColor,
+  dimmed,
+}: {
+  color: string;
+  outlineColor?: string;
+  dimmed?: boolean;
+}) {
   return (
     <Animated.View
       entering={ZoomIn.duration(200)}
       exiting={ZoomOut.duration(160)}
       layout={plateRowLayoutTransition}
-      style={[styles.dot, dimmed && styles.dotDimmed, { backgroundColor: color }]}
+      style={[
+        styles.dot,
+        dimmed && styles.dotDimmed,
+        { backgroundColor: color },
+        outlineColor ? { borderColor: outlineColor, borderWidth: StyleSheet.hairlineWidth } : null,
+      ]}
     />
   );
 }
@@ -37,6 +52,8 @@ interface Props {
 }
 
 export function PlateColorDots({ color, quantity, dimmed, maxDots, onLayout }: Props) {
+  const C = useTheme();
+  const outlineColor = getPlateOutlineColor(color, C.isDark);
   const pairCount = Math.max(0, Math.floor(quantity / 2));
   const visibleCount =
     maxDots !== undefined ? Math.min(pairCount, Math.max(0, maxDots)) : pairCount;
@@ -49,7 +66,7 @@ export function PlateColorDots({ color, quantity, dimmed, maxDots, onLayout }: P
       accessibilityLabel={pairCount === 1 ? "1 pair" : `${pairCount} pairs`}
     >
       {Array.from({ length: visibleCount }, (_, i) => (
-        <PlateDot key={i} color={color} dimmed={dimmed} />
+        <PlateDot key={i} color={color} outlineColor={outlineColor} dimmed={dimmed} />
       ))}
     </Animated.View>
   );
