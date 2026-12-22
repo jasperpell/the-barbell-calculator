@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert";
-import { getContrastTextColor, getPlateOutlineColor } from "./colors";
+import {
+  getContrastTextColor,
+  getPlateOutlineColor,
+  isAppearanceMode,
+  parseSavedAppearance,
+  resolveAppearance,
+} from "./colors";
 
 test("getContrastTextColor returns #000000 for light colors", () => {
   assert.strictEqual(getContrastTextColor("#FFFFFF"), "#000000"); // White
@@ -43,4 +49,33 @@ test("getPlateOutlineColor outlines hard-to-see colors without outlining gray pl
   assert.strictEqual(getPlateOutlineColor("#0A84FF", false), undefined);
   assert.strictEqual(getPlateOutlineColor("#0A84FF", true), undefined);
   assert.strictEqual(getPlateOutlineColor("invalid", false), undefined);
+});
+
+test("isAppearanceMode validates supported appearance modes", () => {
+  assert.strictEqual(isAppearanceMode("system"), true);
+  assert.strictEqual(isAppearanceMode("light"), true);
+  assert.strictEqual(isAppearanceMode("dark"), true);
+  assert.strictEqual(isAppearanceMode("auto"), false);
+  assert.strictEqual(isAppearanceMode("invalid"), false);
+  assert.strictEqual(isAppearanceMode(undefined), false);
+});
+
+test("parseSavedAppearance preserves valid modes and defaults missing, legacy auto, or invalid values to system", () => {
+  assert.strictEqual(parseSavedAppearance("system"), "system");
+  assert.strictEqual(parseSavedAppearance("light"), "light");
+  assert.strictEqual(parseSavedAppearance("dark"), "dark");
+  assert.strictEqual(parseSavedAppearance("auto"), "system");
+  assert.strictEqual(parseSavedAppearance("invalid"), "system");
+  assert.strictEqual(parseSavedAppearance(null), "system");
+  assert.strictEqual(parseSavedAppearance(undefined), "system");
+});
+
+test("resolveAppearance resolves system against the device color scheme and keeps explicit overrides", () => {
+  assert.strictEqual(resolveAppearance("system", "light"), "light");
+  assert.strictEqual(resolveAppearance("system", "dark"), "dark");
+  assert.strictEqual(resolveAppearance("system", "unspecified"), "dark");
+  assert.strictEqual(resolveAppearance("system", null), "dark");
+  assert.strictEqual(resolveAppearance("system", undefined), "dark");
+  assert.strictEqual(resolveAppearance("light", "dark"), "light");
+  assert.strictEqual(resolveAppearance("dark", "light"), "dark");
 });

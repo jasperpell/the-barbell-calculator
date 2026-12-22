@@ -50,6 +50,7 @@ import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import * as StoreReview from "expo-store-review";
 
+import { isAppearanceMode } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import {
@@ -297,7 +298,7 @@ export function SettingsMenu() {
     <Host
       style={{ flex: 1 }}
       useViewportSizeMeasurement
-      colorScheme={appearance}
+      colorScheme={C.isDark ? "dark" : "light"}
       seedColor={C.accent}
     >
       <NavigationStack>
@@ -348,7 +349,7 @@ export function SettingsMenu() {
               <Picker
                 selection={appearance}
                 onSelectionChange={(value) => {
-                  if (value === "light" || value === "dark") {
+                  if (isAppearanceMode(value) && value !== appearance) {
                     Haptics.selectionAsync();
                     setAppearance(value);
                   }
@@ -356,8 +357,9 @@ export function SettingsMenu() {
                 modifiers={[...SEGMENT_ROW_MODIFIERS, tint(C.accent)]}
                 label="Appearance"
               >
-                <Text modifiers={[tag("light")]}>Light</Text>
+                <Text modifiers={[tag("system")]}>System</Text>
                 <Text modifiers={[tag("dark")]}>Dark</Text>
+                <Text modifiers={[tag("light")]}>Light</Text>
               </Picker>
             </Section>
 

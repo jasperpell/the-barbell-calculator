@@ -134,7 +134,28 @@ export const LightColors: ColorPalette = {
   blurTintBar: "light",
 };
 
-export function getColors(appearance: "dark" | "light"): ColorPalette {
+export type AppearanceMode = "system" | "light" | "dark";
+export type ResolvedAppearance = "light" | "dark";
+
+export function isAppearanceMode(value: unknown): value is AppearanceMode {
+  return value === "system" || value === "light" || value === "dark";
+}
+
+export function parseSavedAppearance(value: unknown): AppearanceMode {
+  return isAppearanceMode(value) ? value : "system";
+}
+
+export function resolveAppearance(
+  appearance: AppearanceMode,
+  systemColorScheme: string | null | undefined,
+): ResolvedAppearance {
+  if (appearance === "system") {
+    return systemColorScheme === "light" ? "light" : "dark";
+  }
+  return appearance;
+}
+
+export function getColors(appearance: ResolvedAppearance): ColorPalette {
   return appearance === "light" ? LightColors : DarkColors;
 }
 
@@ -206,7 +227,7 @@ function lightenHex(hex: string, amount: number): string {
  * Returns a ColorPalette for the given appearance with accent-related fields
  * overridden to match the provided accent hex color.
  */
-export function getColorsWithAccent(appearance: "dark" | "light", accentHex: string): ColorPalette {
+export function getColorsWithAccent(appearance: ResolvedAppearance, accentHex: string): ColorPalette {
   const base = getColors(appearance);
   const toHex = (n: number) => Math.round(n).toString(16).padStart(2, "0");
 

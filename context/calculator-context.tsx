@@ -33,6 +33,10 @@ import {
   DEFAULT_PRESET_ID,
 } from "@/lib/storage-state";
 import {
+  AppearanceMode,
+  parseSavedAppearance,
+} from "@/constants/colors";
+import {
   ReviewPromptState,
   createReviewPromptState,
   markReviewPromptRequested as markReviewPromptRequestedState,
@@ -41,7 +45,13 @@ import {
 } from "@/lib/review-prompt";
 
 type Unit = "kg" | "lb";
-type AppearanceMode = "dark" | "light";
+
+function applyAppearance(appearance: AppearanceMode) {
+  if (typeof Appearance.setColorScheme !== "function") return;
+  try {
+    Appearance.setColorScheme(appearance === "system" ? "auto" : appearance);
+  } catch {}
+}
 
 interface CalculatorContextValue {
   isLoaded: boolean;
@@ -171,7 +181,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   const [kgActivePresetId, setKgActivePresetIdState] = useState(DEFAULT_PRESET_ID);
   const [lbActivePresetId, setLbActivePresetIdState] = useState(DEFAULT_PRESET_ID);
   const [loaded, setLoaded] = useState(false);
-  const [appearance, setAppearanceState] = useState<AppearanceMode>("dark");
+  const [appearance, setAppearanceState] = useState<AppearanceMode>("system");
   const [plateColorMode, setPlateColorModeState] = useState<PlateColorMode>("rainbow");
   const [plateColorBase, setPlateColorBaseState] = useState<string>(DEFAULT_PLATE_COLOR_BASE);
   const [prAlgorithms, setPRAlgorithmsState] = useState<PRAlgorithm[]>([...PR_ALGORITHMS]);
@@ -197,6 +207,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    let loadedAppearance: AppearanceMode = "system";
     AsyncStorage.getItem(STORAGE_KEY).then(async (raw) => {
       if (raw) {
         try {
@@ -209,16 +220,11 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
             typeof saved.barWeight === "number"
               ? saved.barWeight
               : (savedUnit === "kg" ? DEFAULT_KG_BAR_WEIGHT : DEFAULT_LB_BAR_WEIGHT);
-          const savedAppearance: AppearanceMode =
-            saved.appearance === "dark" || saved.appearance === "light"
-              ? saved.appearance
-              : saved.appearance === "auto"
-              ? (Appearance.getColorScheme() === "light" ? "light" : "dark")
-              : "dark";
+          loadedAppearance = parseSavedAppearance(saved.appearance);
 
           setUnitState(savedUnit);
           setBarWeightState(savedBarWeight);
-          setAppearanceState(savedAppearance);
+          setAppearanceState(loadedAppearance);
 
           const savedPlateColorMode: PlateColorMode =
             isPlateColorMode(saved.plateColorMode) ? saved.plateColorMode : "rainbow";
@@ -335,7 +341,10 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       }
     }).catch(() => {
       // Storage may be unavailable. Continue with defaults rather than keeping the splash visible.
-    }).finally(() => setLoaded(true));
+    }).finally(() => {
+      applyAppearance(loadedAppearance);
+      setLoaded(true);
+    });
   }, []);
 
   const persist = useCallback((patch: PersistPatch) => {
@@ -427,6 +436,7 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
 
   const setAppearance = useCallback((a: AppearanceMode) => {
     setAppearanceState(a);
+    applyAppearance(a);
     persist({ appearance: a });
   }, [persist]);
 
