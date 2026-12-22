@@ -16,11 +16,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import Constants from "expo-constants";
 import * as StoreReview from "expo-store-review";
-import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { AdjustButton } from "@/components/AdjustButton";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 
-import { ColorPalette, getContrastTextColor } from "@/constants/colors";
+import { ColorPalette } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { SettingsButton } from "@/components/SettingsButton";
@@ -406,20 +406,15 @@ export default function CalculatorScreen() {
         <Text style={styles.targetFooterLabel}>Weight</Text>
         <View style={styles.targetInputRow}>
           {selectedIncrement !== null && (
-            <Pressable
-              style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
+            <AdjustButton
+              systemImage="minus"
+              ioniconName="remove"
+              title={String(selectedIncrement * 2)}
+              variant="accentDim"
               onPress={() => adjust(-1)}
-              accessibilityRole="button"
               accessibilityLabel={`Decrease weight by ${selectedIncrement * 2} ${unit}`}
               accessibilityHint="Reduces the target weight"
-            >
-              {Platform.OS === "ios" && (
-                <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
-              <Ionicons name="remove" size={22} color={C.accent} />
-              <Text style={styles.adjBtnLabelMinus}>{selectedIncrement * 2}</Text>
-            </Pressable>
+            />
           )}
           <Pressable
             style={styles.bigInputWrap}
@@ -475,19 +470,15 @@ export default function CalculatorScreen() {
             </Text>
           </Pressable>
           {selectedIncrement !== null && (
-            <Pressable
-              style={({ pressed }) => [styles.adjBtn, styles.adjBtnPlus, pressed && styles.adjBtnPressed]}
+            <AdjustButton
+              systemImage="plus"
+              ioniconName="add"
+              title={String(selectedIncrement * 2)}
+              variant="accent"
               onPress={() => adjust(1)}
-              accessibilityRole="button"
               accessibilityLabel={`Increase weight by ${selectedIncrement * 2} ${unit}`}
               accessibilityHint="Increases the target weight"
-            >
-              {Platform.OS === "ios" && (
-                <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-              )}
-              <Ionicons name="add" size={22} color={getContrastTextColor(C.accent)} />
-              <Text style={styles.adjBtnLabel}>{selectedIncrement * 2}</Text>
-            </Pressable>
+            />
           )}
         </View>
       </ScreenFooter>
@@ -604,34 +595,6 @@ function makeStyles(C: ColorPalette) {
       fontSize: 22,
       fontFamily: "Inter_600SemiBold",
       color: C.textSecondary,
-    },
-    adjBtn: {
-      width: 72,
-      height: 72,
-      borderRadius: 14,
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 3,
-      overflow: "hidden",
-    },
-    adjBtnMinus: {
-      backgroundColor: C.accentDim,
-    },
-    adjBtnPlus: {
-      backgroundColor: C.accent,
-    },
-    adjBtnPressed: {
-      opacity: 0.6,
-    },
-    adjBtnLabel: {
-      fontSize: 12,
-      fontFamily: "Inter_600SemiBold",
-      color: getContrastTextColor(C.accent),
-    },
-    adjBtnLabelMinus: {
-      fontSize: 12,
-      fontFamily: "Inter_600SemiBold",
-      color: C.accent,
     },
   });
 }

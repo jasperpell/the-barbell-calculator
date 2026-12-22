@@ -14,8 +14,8 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { AdjustButton } from "@/components/AdjustButton";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
@@ -233,20 +233,18 @@ export default function PRScreen() {
         {/* Reps row */}
         <Text style={styles.footerLabel}>Reps Performed</Text>
         <View style={styles.repsRow}>
-          <Pressable
-            style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
-            onPress={() => adjustReps(-1)}
+          <AdjustButton
+            systemImage="minus"
+            ioniconName="remove"
+            title="1"
+            variant="accentDim"
             disabled={prReps <= MIN_REPS}
-            accessibilityRole="button"
+            onPress={() => adjustReps(-1)}
             accessibilityLabel="Decrease reps"
-          >
-            {Platform.OS === "ios" && (
-              <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-            )}
-            <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
-            <Ionicons name="remove" size={22} color={prReps <= MIN_REPS ? C.textTertiary : C.accent} />
-            <Text style={[styles.adjBtnLabelMinus, prReps <= MIN_REPS && { color: C.textTertiary }]}>1</Text>
-          </Pressable>
+            accessibilityHint={
+              prReps <= MIN_REPS ? "Minimum reps reached" : "Decreases reps performed by 1"
+            }
+          />
 
           <View style={styles.repsDisplay}>
             {Platform.OS === "ios" && (
@@ -256,16 +254,18 @@ export default function PRScreen() {
             <AnimatedNumber value={prReps} size={44} />
           </View>
 
-          <Pressable
-            style={({ pressed }) => [styles.adjBtn, styles.adjBtnPlus, pressed && styles.adjBtnPressed]}
-            onPress={() => adjustReps(1)}
+          <AdjustButton
+            systemImage="plus"
+            ioniconName="add"
+            title="1"
+            variant="accent"
             disabled={prReps >= MAX_REPS}
-            accessibilityRole="button"
+            onPress={() => adjustReps(1)}
             accessibilityLabel="Increase reps"
-          >
-            <Ionicons name="add" size={22} color={getContrastTextColor(C.accent)} />
-            <Text style={[styles.adjBtnLabel, prReps >= MAX_REPS && { opacity: 0.4 }]}>1</Text>
-          </Pressable>
+            accessibilityHint={
+              prReps >= MAX_REPS ? "Maximum reps reached" : "Increases reps performed by 1"
+            }
+          />
         </View>
       </ScreenFooter>
 
@@ -434,34 +434,6 @@ function makeStyles(C: ColorPalette) {
       flexDirection: "row",
       alignItems: "stretch",
       gap: 10,
-    },
-    adjBtn: {
-      width: 72,
-      height: 72,
-      borderRadius: 14,
-      alignItems: "center",
-      justifyContent: "center",
-      gap: 3,
-      overflow: "hidden",
-    },
-    adjBtnMinus: {
-      backgroundColor: C.accentDim,
-    },
-    adjBtnPlus: {
-      backgroundColor: C.accent,
-    },
-    adjBtnPressed: {
-      opacity: 0.6,
-    },
-    adjBtnLabel: {
-      fontSize: 12,
-      fontFamily: "Inter_600SemiBold",
-      color: getContrastTextColor(C.accent),
-    },
-    adjBtnLabelMinus: {
-      fontSize: 12,
-      fontFamily: "Inter_600SemiBold",
-      color: C.accent,
     },
     repsDisplay: {
       flex: 1,

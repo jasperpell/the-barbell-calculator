@@ -27,10 +27,11 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 
-import { ColorPalette, getContrastTextColor } from "@/constants/colors";
+import { ColorPalette } from "@/constants/colors";
 import { getTabBarFooterPadding } from "@/constants/layout";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
+import { CircularMenuButton } from "@/components/CircularMenuButton";
 import { SettingsButton } from "@/components/SettingsButton";
 import { getColorMap } from "@/lib/calculator";
 import { promptTextInput, supportsNativeTextPrompt } from "@/lib/native-prompt";
@@ -115,41 +116,38 @@ function PlateRow({
         </PlateLabel>
 
         <View style={styles.quantityControl}>
-          <FadeWhenDisabled disabled={!editable}>
-            <Pressable
-              style={({ pressed }) => [styles.qBtn, pressed && editable && { opacity: 0.7 }]}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              disabled={!editable}
-              onPress={() => {
-                if (shouldShowTrash) {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  onRemove();
-                } else {
-                  decrement();
-                }
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={shouldShowTrash ? `Remove ${weight} ${unit} plate` : `Decrease ${weight} ${unit} plate count`}
-              accessibilityHint={
-                !editable
-                  ? "Unavailable on the Default preset"
-                  : shouldShowTrash
-                    ? "Removes this plate denomination from the inventory"
-                    : "Decreases plate count by 2"
+          <CircularMenuButton
+            systemImage={shouldShowTrash ? "trash" : "minus"}
+            ioniconName={shouldShowTrash ? "trash-outline" : "remove"}
+            variant="glass"
+            size={28}
+            iconSize={shouldShowTrash ? 12 : 13}
+            ioniconSize={16}
+            iconWeight={shouldShowTrash ? "medium" : "semibold"}
+            iconColor={shouldShowTrash ? C.textTertiary : C.text}
+            disabled={!editable}
+            hitSlop={8}
+            onPress={() => {
+              if (shouldShowTrash) {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                onRemove();
+              } else {
+                decrement();
               }
-              accessibilityState={{ disabled: !editable }}
-            >
-              {Platform.OS === "ios" && (
-                <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.qBtnOverlay]} />
-              <Ionicons
-                name={shouldShowTrash ? "trash-outline" : "remove"}
-                size={16}
-                color={shouldShowTrash ? C.textTertiary : C.text}
-              />
-            </Pressable>
-          </FadeWhenDisabled>
+            }}
+            accessibilityLabel={
+              shouldShowTrash
+                ? `Remove ${weight} ${unit} plate`
+                : `Decrease ${weight} ${unit} plate count`
+            }
+            accessibilityHint={
+              !editable
+                ? "Unavailable on the Default preset"
+                : shouldShowTrash
+                  ? "Removes this plate denomination from the inventory"
+                  : "Decreases plate count by 2"
+            }
+          />
 
           {Platform.OS !== "web" ? (
             <View accessibilityLabel={`${quantity} plates`}>
@@ -159,89 +157,27 @@ function PlateRow({
             <Text style={styles.qValue} accessibilityLabel={`${quantity} plates`}>{quantity}</Text>
           )}
 
-          <FadeWhenDisabled disabled={!editable}>
-            <Pressable
-              style={({ pressed }) => [styles.qBtn, pressed && editable && { opacity: 0.7 }]}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              disabled={!editable}
-              onPress={increment}
-              accessibilityRole="button"
-              accessibilityLabel={`Increase ${weight} ${unit} plate count`}
-              accessibilityHint={
-                editable ? "Increases plate count by 2" : "Unavailable on the Default preset"
-              }
-              accessibilityState={{ disabled: !editable }}
-            >
-              {Platform.OS === "ios" && (
-                <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.qBtnOverlay]} />
-              <Ionicons name="add" size={16} color={C.accent} />
-            </Pressable>
-          </FadeWhenDisabled>
+          <CircularMenuButton
+            systemImage="plus"
+            ioniconName="add"
+            variant="glass"
+            size={28}
+            iconSize={13}
+            ioniconSize={16}
+            iconWeight="semibold"
+            iconColor={C.accent}
+            disabled={!editable}
+            hitSlop={8}
+            onPress={increment}
+            accessibilityLabel={`Increase ${weight} ${unit} plate count`}
+            accessibilityHint={
+              editable ? "Increases plate count by 2" : "Unavailable on the Default preset"
+            }
+          />
         </View>
       </View>
       {!isLast && <View style={[styles.separator, { marginLeft: separatorMarginLeft }]} />}
     </Animated.View>
-  );
-}
-
-const DISABLED_FADE_MS = 200;
-const DISABLED_OPACITY = 0.5;
-
-/** Animated 0 (enabled) → 1 (disabled) progress for fading controls in and out. */
-function useDisabledProgress(disabled: boolean) {
-  const progress = useSharedValue(disabled ? 1 : 0);
-  useEffect(() => {
-    progress.value = withTiming(disabled ? 1 : 0, { duration: DISABLED_FADE_MS });
-  }, [disabled, progress]);
-  return progress;
-}
-
-function FadeWhenDisabled({
-  disabled,
-  children,
-}: {
-  disabled: boolean;
-  children: React.ReactNode;
-}) {
-  const progress = useDisabledProgress(disabled);
-  const style = useAnimatedStyle(() => ({
-    opacity: 1 - progress.value * (1 - DISABLED_OPACITY),
-  }));
-  return <Animated.View style={style}>{children}</Animated.View>;
-}
-
-function AddPlateIcon({
-  disabled,
-  C,
-  styles,
-}: {
-  disabled: boolean;
-  C: ColorPalette;
-  styles: ReturnType<typeof makeStyles>;
-}) {
-  const progress = useDisabledProgress(disabled);
-  const enabledStyle = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
-  const disabledStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
-
-  return (
-    <>
-      <Animated.View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, styles.addButtonEnabledBg, enabledStyle]}
-      />
-      <Animated.View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, styles.addButtonDisabledBg, disabledStyle]}
-      />
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.addIconLayer, enabledStyle]}>
-        <Ionicons name="add" size={22} color={getContrastTextColor(C.accent)} />
-      </Animated.View>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.addIconLayer, disabledStyle]}>
-        <Ionicons name="add" size={22} color={C.textTertiary} />
-      </Animated.View>
-    </>
   );
 }
 
@@ -476,8 +412,6 @@ function AddPlateModal({
   );
 }
 
-const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
-
 /**
  * Clips its content and tweens its own height to follow the content height.
  * Exiting rows are removed from layout immediately, so a plain layout
@@ -637,7 +571,6 @@ function InventoryContent() {
 
   const handleDeletePress = () => {
     if (isDefaultPreset) return;
-    Haptics.selectionAsync();
     if (Platform.OS === "web") {
       setShowDeleteModal(true);
       return;
@@ -662,7 +595,6 @@ function InventoryContent() {
 
   const handleAddPlatePress = () => {
     if (isDefaultPreset) return;
-    Haptics.selectionAsync();
     if (!supportsNativeTextPrompt) {
       setShowAddPlateModal(true);
       return;
@@ -724,51 +656,42 @@ function InventoryContent() {
             )}
           </View>
           <View style={styles.headerActions}>
-            <SettingsButton hitSlop={8} />
-            <FadeWhenDisabled disabled={isDefaultPreset}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.glassButton,
-                  pressed && !isDefaultPreset && { opacity: 0.7 },
-                ]}
-                hitSlop={HIT_SLOP}
-                onPress={handleDeletePress}
-                disabled={isDefaultPreset}
-                accessibilityRole="button"
-                accessibilityLabel="Delete preset"
-                accessibilityHint={
-                  isDefaultPreset
-                    ? "Unavailable on the Default preset"
-                    : "Deletes the current inventory preset"
-                }
-                accessibilityState={{ disabled: isDefaultPreset }}
-              >
-                {Platform.OS === "ios" && (
-                  <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-                )}
-                <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
-                <Ionicons name="trash-outline" size={18} color={C.text} />
-              </Pressable>
-            </FadeWhenDisabled>
-            <Pressable
-              style={({ pressed }) => [
-                styles.addButton,
-                pressed && !isDefaultPreset && { opacity: 0.7 },
-              ]}
-              hitSlop={HIT_SLOP}
+            <SettingsButton />
+            <CircularMenuButton
+              systemImage="trash"
+              ioniconName="trash-outline"
+              variant="glass"
+              size={44}
+              iconSize={17}
+              ioniconSize={20}
+              hitSlop={0}
+              onPress={handleDeletePress}
+              disabled={isDefaultPreset}
+              accessibilityLabel="Delete preset"
+              accessibilityHint={
+                isDefaultPreset
+                  ? "Unavailable on the Default preset"
+                  : "Deletes the current inventory preset"
+              }
+            />
+            <CircularMenuButton
+              systemImage="plus"
+              ioniconName="add"
+              variant="accent"
+              size={44}
+              iconSize={17}
+              ioniconSize={24}
+              iconWeight="semibold"
+              hitSlop={0}
               onPress={handleAddPlatePress}
               disabled={isDefaultPreset}
-              accessibilityRole="button"
               accessibilityLabel="Add plate"
               accessibilityHint={
                 isDefaultPreset
                   ? "Unavailable on the Default preset. Create a new preset to edit plates."
                   : "Add a new plate denomination to the inventory"
               }
-              accessibilityState={{ disabled: isDefaultPreset }}
-            >
-              <AddPlateIcon disabled={isDefaultPreset} C={C} styles={styles} />
-            </Pressable>
+            />
           </View>
         </View>
         {Platform.OS !== "web" ? (
@@ -956,48 +879,11 @@ function makeStyles(C: ColorPalette) {
       fontFamily: "Inter_400Regular",
       color: C.textSecondary,
     },
-    addButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "hidden",
-    },
-    addButtonEnabledBg: {
-      backgroundColor: C.accent,
-      borderRadius: 18,
-    },
-    addButtonDisabledBg: {
-      backgroundColor: C.glassBg,
-      borderRadius: 18,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-    },
-    addIconLayer: {
-      alignItems: "center",
-      justifyContent: "center",
-    },
     headerActions: {
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
       flexShrink: 0,
-    },
-    glassButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
-    },
-    glassButtonOverlay: {
-      backgroundColor: C.glassHighlight,
-      borderRadius: 18,
     },
     listCard: {
       borderRadius: 16,
@@ -1035,21 +921,6 @@ function makeStyles(C: ColorPalette) {
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
-    },
-    qBtn: {
-      width: 28,
-      height: 28,
-      borderRadius: 14,
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
-    },
-    qBtnOverlay: {
-      backgroundColor: C.glassHighlight,
-      borderRadius: 14,
     },
     qValue: {
       fontSize: 17,

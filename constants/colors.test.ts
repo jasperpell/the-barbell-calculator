@@ -13,6 +13,11 @@ test("getContrastTextColor returns #000000 for light colors", () => {
   assert.strictEqual(getContrastTextColor("#FFFF00"), "#000000"); // Yellow
   assert.strictEqual(getContrastTextColor("#00FFFF"), "#000000"); // Cyan
   assert.strictEqual(getContrastTextColor("#FFC0CB"), "#000000"); // Pink
+  assert.strictEqual(getContrastTextColor("#32D74B"), "#000000"); // Bright green (1.92:1 with white)
+  assert.strictEqual(getContrastTextColor("#FF9F0A"), "#000000"); // Orange
+  assert.strictEqual(getContrastTextColor("#FFD60A"), "#000000"); // Plate yellow
+  assert.strictEqual(getContrastTextColor("#64D2FF"), "#000000"); // Sky blue
+  assert.strictEqual(getContrastTextColor("#E5E5EA"), "#000000"); // Plate white
 });
 
 test("getContrastTextColor returns #FFFFFF for dark colors", () => {
@@ -20,6 +25,8 @@ test("getContrastTextColor returns #FFFFFF for dark colors", () => {
   assert.strictEqual(getContrastTextColor("#0000FF"), "#FFFFFF"); // Blue
   assert.strictEqual(getContrastTextColor("#800000"), "#FFFFFF"); // Maroon
   assert.strictEqual(getContrastTextColor("#008000"), "#FFFFFF"); // Green (darker)
+  assert.strictEqual(getContrastTextColor("#0A84FF"), "#FFFFFF"); // Accent blue
+  assert.strictEqual(getContrastTextColor("#FF453A"), "#FFFFFF"); // Plate red
 });
 
 test("getContrastTextColor handles colors without a # prefix", () => {
