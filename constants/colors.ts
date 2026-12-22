@@ -145,6 +145,43 @@ function hexToRgbComponents(hex: string): { r: number; g: number; b: number } | 
   return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
 }
 
+function relativeLuminance(c: { r: number; g: number; b: number }): number {
+  const [r, g, b] = [c.r, c.g, c.b].map((channel) => {
+    const v = channel / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(
+  a: { r: number; g: number; b: number },
+  b: { r: number; g: number; b: number },
+): number {
+  const l1 = relativeLuminance(a);
+  const l2 = relativeLuminance(b);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/**
+ * Returns a subtle outline color when a plate color is hard to see against
+ * the active surface.
+ */
+export function getPlateOutlineColor(
+  plateHex: string,
+  isDark: boolean,
+): string | undefined {
+  const plate = hexToRgbComponents(plateHex);
+  if (!plate) return undefined;
+  const surface = hexToRgbComponents(isDark ? DarkColors.card : LightColors.background);
+  const minContrast = isDark ? 2.0 : 1.6;
+  if (surface && contrastRatio(plate, surface) < minContrast) {
+    return isDark ? "rgba(255, 255, 255, 0.35)" : "rgba(0, 0, 0, 0.30)";
+  }
+  return undefined;
+}
+
 /**
  * Returns "#000000" for light hex colors and "#FFFFFF" for dark hex colors,
  * based on perceived luminance. Use this to ensure text/icons on an accent-

@@ -602,8 +602,8 @@ function InventoryContent() {
 
     const uniqueWeights = [...uniqueWeightsSet].sort((a, b) => b - a);
 
-    return getColorMap(uniqueWeights, plateColorMode, plateColorBase);
-  }, [inventory, plateColorMode, plateColorBase]);
+    return getColorMap(uniqueWeights, plateColorMode, plateColorBase, unit);
+  }, [inventory, plateColorMode, plateColorBase, unit]);
 
   const promptCreatePreset = useCallback(() => {
     if (!supportsNativeTextPrompt) {

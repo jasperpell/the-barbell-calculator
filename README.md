@@ -35,7 +35,7 @@ The App Store listing describes it as free, with no ads and no account. Bar weig
 - A custom bar weight (defaults are 20 kg and 45 lb)
 - The closest achievable weight when the target cannot be loaded exactly
 - A one-rep-max estimate. You choose any of six formulas — Epley, Brzycki, Lombardi, O'Conner, Lander, and Mayhew — and the number shown is their average
-- Plate colors: Rainbow, Gradient, or Solid
+- Plate colors: Rainbow, Gradient, Solid, or IPF
 - Light and dark appearance
 - Haptic feedback on presses
 

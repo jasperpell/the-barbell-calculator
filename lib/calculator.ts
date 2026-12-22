@@ -19,7 +19,18 @@ export interface CalculationResult {
   errorMessage?: string;
 }
 
-export type PlateColorMode = "rainbow" | "gradient" | "solid";
+export type PlateColorMode = "rainbow" | "gradient" | "solid" | "ipf";
+
+export const PLATE_COLOR_MODES: readonly PlateColorMode[] = [
+  "rainbow",
+  "gradient",
+  "solid",
+  "ipf",
+];
+
+export function isPlateColorMode(value: unknown): value is PlateColorMode {
+  return typeof value === "string" && (PLATE_COLOR_MODES as readonly string[]).includes(value);
+}
 
 /** Ordered list of selectable plate base colors (no black). */
 export const PLATE_COLOR_OPTIONS: string[] = [
@@ -43,10 +54,10 @@ export const PLATE_CALC_TOLERANCE = 0.001;
 
 /**
  * Returns the app accent color derived from the current plate color settings.
- * Rainbow mode uses red (the heaviest-plate hue); gradient/solid modes use the chosen base color.
+ * Rainbow and IPF use red (the heaviest-plate hue); gradient/solid modes use the chosen base color.
  */
 export function getAccentColor(mode: PlateColorMode, base: string): string {
-  if (mode === "rainbow") return "#FF453A";
+  if (mode === "rainbow" || mode === "ipf") return "#FF453A";
   return base;
 }
 
@@ -136,23 +147,81 @@ export function generateSolidColors(sortedWeightsDesc: number[], solidHex: strin
   return colorMap;
 }
 
+/** Neutral gray for plates that have no IPF competition color. */
+export const IPF_NEUTRAL_GRAY = "#8E8E93";
+
+const IPF_RED = "#FF453A";
+const IPF_BLUE = "#0A84FF";
+const IPF_YELLOW = "#FFD60A";
+const IPF_GREEN = "#32D74B";
+const IPF_WHITE = "#E5E5EA";
+// Dark enough to read as black, light enough to stay visible on a black background.
+const IPF_BLACK = "#3A3A3C";
+const IPF_SILVER = "#C7C7CC";
+const IPF_GOLD = "#D4AF37";
+
+/** IPF kilogram plate colors, keyed by plate weight. */
+export const IPF_KG_COLORS: Readonly<Record<number, string>> = {
+  25: IPF_RED,
+  20: IPF_BLUE,
+  15: IPF_YELLOW,
+  10: IPF_GREEN,
+  5: IPF_WHITE,
+  2.5: IPF_BLACK,
+  1.25: IPF_SILVER,
+  0.5: IPF_GOLD,
+  0.25: IPF_GOLD,
+};
+
+/** IPF pound plate colors, keyed by plate weight. 10 lb uses black. */
+export const IPF_LB_COLORS: Readonly<Record<number, string>> = {
+  55: IPF_RED,
+  45: IPF_BLUE,
+  35: IPF_YELLOW,
+  25: IPF_GREEN,
+  10: IPF_BLACK,
+};
+
+/**
+ * Assigns IPF competition colors by plate weight and unit.
+ * Weights that are not in the IPF table, including default 5 lb and 2.5 lb
+ * plates and user-added plates, get a neutral gray.
+ *
+ * @param sortedWeightsDesc - Plate weights sorted heaviest to lightest
+ * @param unit - "kg" or "lb"; any other value colors every plate gray
+ */
+export function generateIpfColors(sortedWeightsDesc: number[], unit?: string): Record<number, string> {
+  const uniqueWeightsDesc = [...new Set(sortedWeightsDesc)];
+  const table = unit === "kg" ? IPF_KG_COLORS : unit === "lb" ? IPF_LB_COLORS : undefined;
+  const colorMap: Record<number, string> = {};
+  for (const w of uniqueWeightsDesc) {
+    colorMap[w] = table?.[w] ?? IPF_NEUTRAL_GRAY;
+  }
+  return colorMap;
+}
+
 /**
  * Helper to consolidate the generation of plate colors based on the current mode and base color.
  *
  * @param sortedWeightsDesc - Plate weights sorted heaviest to lightest
- * @param plateColorMode - The current mode for generating colors (rainbow, gradient, solid)
+ * @param plateColorMode - The current mode for generating colors (rainbow, gradient, solid, ipf)
  * @param plateColorBase - The base hex color, required for gradient and solid modes
+ * @param unit - Active weight unit, required for IPF colors
  */
 export function getColorMap(
   sortedWeightsDesc: number[],
   plateColorMode?: PlateColorMode,
   plateColorBase?: string,
+  unit?: string,
 ): Record<number, string> {
   if (plateColorMode === "gradient" && plateColorBase) {
     return generateGradientColors(sortedWeightsDesc, plateColorBase);
   }
   if (plateColorMode === "solid" && plateColorBase) {
     return generateSolidColors(sortedWeightsDesc, plateColorBase);
+  }
+  if (plateColorMode === "ipf") {
+    return generateIpfColors(sortedWeightsDesc, unit);
   }
   return generateSpectrumColors(sortedWeightsDesc);
 }
@@ -317,7 +386,7 @@ export function calculate(
     .map((p) => p.weight)
     .sort((a, b) => b - a);
 
-  const colorMap = getColorMap(allWeights, plateColorMode, plateColorBase);
+  const colorMap = getColorMap(allWeights, plateColorMode, plateColorBase, unit);
 
   const sorted = inventory
     .map((plate) => ({

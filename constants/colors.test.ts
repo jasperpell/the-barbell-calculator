@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert";
-import { getContrastTextColor } from "./colors";
+import { getContrastTextColor, getPlateOutlineColor } from "./colors";
 
 test("getContrastTextColor returns #000000 for light colors", () => {
   assert.strictEqual(getContrastTextColor("#FFFFFF"), "#000000"); // White
@@ -26,4 +26,21 @@ test("getContrastTextColor returns #FFFFFF for invalid inputs", () => {
   assert.strictEqual(getContrastTextColor("#FFF"), "#FFFFFF"); // 3-digit hex not supported
   assert.strictEqual(getContrastTextColor("#GGGGGG"), "#FFFFFF"); // Invalid characters
   assert.strictEqual(getContrastTextColor(""), "#FFFFFF");
+});
+
+test("getPlateOutlineColor outlines hard-to-see colors without outlining gray plates", () => {
+  assert.strictEqual(typeof getPlateOutlineColor("#E5E5EA", false), "string");
+  assert.strictEqual(typeof getPlateOutlineColor("#3A3A3C", true), "string");
+
+  assert.strictEqual(getPlateOutlineColor("#8E8E93", false), undefined);
+  assert.strictEqual(getPlateOutlineColor("#8E8E93", true), undefined);
+  assert.strictEqual(getPlateOutlineColor("#C7C7CC", false), undefined);
+  assert.strictEqual(getPlateOutlineColor("#C7C7CC", true), undefined);
+  assert.strictEqual(getPlateOutlineColor("#E5E5EA", true), undefined);
+  assert.strictEqual(getPlateOutlineColor("#3A3A3C", false), undefined);
+  assert.strictEqual(getPlateOutlineColor("#FF453A", false), undefined);
+  assert.strictEqual(getPlateOutlineColor("#FF453A", true), undefined);
+  assert.strictEqual(getPlateOutlineColor("#0A84FF", false), undefined);
+  assert.strictEqual(getPlateOutlineColor("#0A84FF", true), undefined);
+  assert.strictEqual(getPlateOutlineColor("invalid", false), undefined);
 });

@@ -205,8 +205,8 @@ export default function CalculatorScreen() {
       .filter((p) => p.weight > 0)
       .map((p) => p.weight)
       .sort((a, b) => b - a);
-    return getColorMap(uniqueWeights, plateColorMode, plateColorBase);
-  }, [inventory, plateColorMode, plateColorBase]);
+    return getColorMap(uniqueWeights, plateColorMode, plateColorBase, unit);
+  }, [inventory, plateColorMode, plateColorBase, unit]);
 
   const displayedPlates = useMemo(
     () => (result?.plates ?? []).map((plate) => ({

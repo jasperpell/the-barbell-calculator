@@ -54,6 +54,8 @@ import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import {
   DEFAULT_PLATE_COLOR_BASE,
+  isPlateColorMode,
+  PLATE_COLOR_MODES,
   PLATE_COLOR_OPTIONS,
   PlateColorMode,
   PR_ALGORITHM_LABELS,
@@ -153,11 +155,12 @@ function isValidWeight(clean: string): boolean {
   return VALID_DECIMAL_RE.test(clean) && parseFloat(clean) > 0;
 }
 
-const PLATE_COLOR_MODES = [
-  { value: "rainbow", label: "Rainbow", icon: "circle.hexagonpath.fill" },
-  { value: "gradient", label: "Gradient", icon: "circle.lefthalf.filled" },
-  { value: "solid", label: "Solid", icon: "circle.fill" },
-] as const;
+const PLATE_COLOR_MODE_META = {
+  rainbow: { label: "Rainbow", icon: "circle.hexagonpath.fill" },
+  gradient: { label: "Gradient", icon: "circle.lefthalf.filled" },
+  solid: { label: "Solid", icon: "circle.fill" },
+  ipf: { label: "IPF", icon: "flag.fill" },
+} as const satisfies Record<PlateColorMode, { label: string; icon: string }>;
 
 function PlateColorMenu({ value, onSelect, availableColors }: {
   value: string;
@@ -363,14 +366,14 @@ export function SettingsMenu() {
                 label="Style"
                 selection={plateColorMode}
                 onSelectionChange={(value) => {
-                  const mode = PLATE_COLOR_MODES.find((item) => item.value === value);
-                  if (mode) handlePlateColorMode(mode.value);
+                  if (isPlateColorMode(value)) handlePlateColorMode(value);
                 }}
                 modifiers={[pickerStyle("menu"), tint(C.accent), labelStyle("titleOnly")]}
               >
-                {PLATE_COLOR_MODES.map(({ value, label, icon }) => (
-                  <Label key={value} title={label} systemImage={icon} modifiers={[tag(value)]} />
-                ))}
+                {PLATE_COLOR_MODES.map((value) => {
+                  const { label, icon } = PLATE_COLOR_MODE_META[value];
+                  return <Label key={value} title={label} systemImage={icon} modifiers={[tag(value)]} />;
+                })}
               </Picker>
               {showColorMenu ? (
                 <PlateColorMenu
