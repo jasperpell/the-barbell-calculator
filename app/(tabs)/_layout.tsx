@@ -57,6 +57,10 @@ function NativeTabLayout() {
         <NativeTabs.Trigger.Icon sf={{ default: "trophy", selected: "trophy.fill" }} />
         <NativeTabs.Trigger.Label>PR</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="warmup">
+        <NativeTabs.Trigger.Icon sf={{ default: "flame", selected: "flame.fill" }} />
+        <NativeTabs.Trigger.Label>Warmup</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="inventory">
         <NativeTabs.Trigger.Icon sf={{ default: "list.bullet", selected: "list.bullet" }} />
         <NativeTabs.Trigger.Label>Inventory</NativeTabs.Trigger.Label>
@@ -118,6 +122,15 @@ function ClassicTabLayout() {
           title: "PR",
           tabBarIcon: ({ focused, size }) => (
             <Ionicons name="trophy-outline" size={size} color={focused ? C.accent : C.textTertiary} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="warmup"
+        options={{
+          title: "Warmup",
+          tabBarIcon: ({ focused, size }) => (
+            <Ionicons name="flame-outline" size={size} color={focused ? C.accent : C.textTertiary} />
           ),
         }}
       />
