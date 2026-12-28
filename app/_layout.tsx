@@ -1,3 +1,6 @@
+// Set the UI language from the device language before any screen renders.
+import "@/lib/i18n/device";
+
 import {
   Inter_400Regular,
   Inter_500Medium,

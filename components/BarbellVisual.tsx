@@ -18,6 +18,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { PlateResult } from "@/lib/calculator";
 import { ColorPalette, getPlateOutlineColor } from "@/constants/colors";
 import { useTheme } from "@/hooks/useTheme";
+import { t } from "@/lib/i18n";
 import {
   plateRowLayoutTransition,
   calculationEntering,
@@ -987,15 +988,15 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                           if (Math.abs(width - platesButtonWidth) > 1) setPlatesButtonWidth(width);
                         }}
                         accessibilityRole="button"
-                        accessibilityLabel="Add plate"
-                        accessibilityHint="Open the list of available unused plates"
+                        accessibilityLabel={t("addPlate")}
+                        accessibilityHint={t("openUnusedPlates")}
                         accessibilityState={{ disabled: !canAddPlate }}
                       >
                         {Platform.OS === "ios" && (
                           <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
                         )}
                         <View style={[StyleSheet.absoluteFill, styles.platesButtonOverlay]} />
-                        <Text style={styles.platesButtonText}>Plates</Text>
+                        <Text style={styles.platesButtonText}>{t("plates")}</Text>
                         <Ionicons name="add" size={14} color={C.text} />
                       </Pressable>
                     )}
@@ -1022,14 +1023,14 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                             onClearPlatePress();
                           }}
                           accessibilityRole="button"
-                          accessibilityLabel="Clear plates"
-                          accessibilityHint="Remove all plates from the barbell"
+                          accessibilityLabel={t("clearPlates")}
+                          accessibilityHint={t("removeAllPlates")}
                         >
                           {Platform.OS === "ios" && (
                             <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
                           )}
                           <View style={[StyleSheet.absoluteFill, styles.platesButtonOverlay]} />
-                          <Text style={styles.platesButtonText}>Clear</Text>
+                          <Text style={styles.platesButtonText}>{t("clear")}</Text>
                           <Ionicons name="trash-outline" size={12} color={C.text} />
                         </Pressable>
                       </Animated.View>
