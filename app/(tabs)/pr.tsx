@@ -26,6 +26,7 @@ import { calculatePR, getPRAlgorithmValue, PR_ALGORITHM_LABELS, PR_ALGORITHMS } 
 import { promptTextInput } from "@/lib/native-prompt";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
 import { ScreenFooter } from "@/components/ScreenFooter";
+import { t } from "@/lib/i18n";
 
 // Enable LayoutAnimation on Android
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -56,12 +57,12 @@ function WeightInputModalWeb({
     const clean = value.replace(/[^0-9.]/g, "");
     const isValidFormat = clean === "" || /^\d*\.?\d*$/.test(clean);
     if (!isValidFormat) {
-      Alert.alert("Invalid weight", "Please enter a valid number.");
+      Alert.alert(t("invalidWeight"), t("enterValidNumber"));
       return;
     }
     const num = parseFloat(clean);
     if (!clean || isNaN(num) || num < MIN_WEIGHT) {
-      Alert.alert("Invalid weight", `Please enter a weight of at least ${MIN_WEIGHT}.`);
+      Alert.alert(t("invalidWeight"), t("enterWeightAtLeast", { min: MIN_WEIGHT }));
       return;
     }
     onConfirm(String(num));
@@ -77,7 +78,7 @@ function WeightInputModalWeb({
             value={value}
             onChangeText={(t) => setValue(t.replace(/[^0-9.]/g, ""))}
             keyboardType="decimal-pad"
-            placeholder={`Weight (${unit})`}
+            placeholder={t("weightPlaceholder", { unit })}
             placeholderTextColor={C.textTertiary}
             autoFocus
             returnKeyType="done"
@@ -85,10 +86,10 @@ function WeightInputModalWeb({
           />
           <View style={styles.androidDialogActions}>
             <Pressable style={styles.androidDialogCancel} onPress={onClose}>
-              <Text style={styles.androidDialogCancelText}>Cancel</Text>
+              <Text style={styles.androidDialogCancelText}>{t("cancel")}</Text>
             </Pressable>
             <Pressable style={styles.androidDialogConfirm} onPress={handleConfirm}>
-              <Text style={styles.androidDialogConfirmText}>OK</Text>
+              <Text style={styles.androidDialogConfirmText}>{t("ok")}</Text>
             </Pressable>
           </View>
         </Pressable>
@@ -122,20 +123,20 @@ export default function PRScreen() {
 
     promptTextInput({
       title: "",
-      message: "Enter the weight you lifted",
+      message: t("enterWeightYouLifted"),
       keyboardType: "decimal-pad",
       onSubmit: (text) => {
         const clean = text.replace(/[^0-9.]/g, "");
         const isValidFormat = clean === "" || /^\d*\.?\d*$/.test(clean);
         if (!isValidFormat) {
-          Alert.alert("Invalid weight", "Please enter a valid number.");
+          Alert.alert(t("invalidWeight"), t("enterValidNumber"));
           return;
         }
         const num = parseFloat(clean);
         if (clean && !isNaN(num) && num >= MIN_WEIGHT) {
           setTargetInput(String(num));
         } else if (clean) {
-          Alert.alert("Invalid weight", `Please enter a weight of at least ${MIN_WEIGHT}.`);
+          Alert.alert(t("invalidWeight"), t("enterWeightAtLeast", { min: MIN_WEIGHT }));
         }
       },
     });
@@ -164,7 +165,7 @@ export default function PRScreen() {
       <View style={[styles.content, { paddingTop: topPad + 20 }]}>
         <View>
           <View style={styles.headerRow}>
-            <Text style={styles.screenTitle}>PR</Text>
+            <Text style={styles.screenTitle}>{t("tabPR")}</Text>
             <View style={styles.headerActions}>
               <SettingsButton />
             </View>
@@ -173,7 +174,7 @@ export default function PRScreen() {
 
         <View style={styles.centerContainer}>
           <View style={styles.resultContent}>
-            <Text style={styles.resultLabel}>Estimated 1RM</Text>
+            <Text style={styles.resultLabel}>{t("estimated1RM")}</Text>
             {prResult ? (
               <View style={styles.resultValueContainer}>
                 <View style={styles.resultValueSpacer} />
@@ -208,14 +209,14 @@ export default function PRScreen() {
       >
 
         {/* Weight Lifted row */}
-        <Text style={styles.footerLabel}>Weight Lifted</Text>
+        <Text style={styles.footerLabel}>{t("weightLifted")}</Text>
         <Pressable
           style={styles.bigInputWrap}
           onPress={handleWeightPress}
           accessibilityRole="button"
-          accessibilityLabel="Lift weight input"
-          accessibilityHint="Tap to enter weight"
-          accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : "not set" }}
+          accessibilityLabel={t("liftWeightInput")}
+          accessibilityHint={t("tapToEnterWeight")}
+          accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : t("notSet") }}
         >
           {Platform.OS === "ios" && (
             <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
@@ -231,14 +232,14 @@ export default function PRScreen() {
         </Pressable>
 
         {/* Reps row */}
-        <Text style={styles.footerLabel}>Reps Performed</Text>
+        <Text style={styles.footerLabel}>{t("repsPerformed")}</Text>
         <View style={styles.repsRow}>
           <Pressable
             style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
             onPress={() => adjustReps(-1)}
             disabled={prReps <= MIN_REPS}
             accessibilityRole="button"
-            accessibilityLabel="Decrease reps"
+            accessibilityLabel={t("decreaseReps")}
           >
             {Platform.OS === "ios" && (
               <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
@@ -261,7 +262,7 @@ export default function PRScreen() {
             onPress={() => adjustReps(1)}
             disabled={prReps >= MAX_REPS}
             accessibilityRole="button"
-            accessibilityLabel="Increase reps"
+            accessibilityLabel={t("increaseReps")}
           >
             <Ionicons name="add" size={22} color={getContrastTextColor(C.accent)} />
             <Text style={[styles.adjBtnLabel, prReps >= MAX_REPS && { opacity: 0.4 }]}>1</Text>

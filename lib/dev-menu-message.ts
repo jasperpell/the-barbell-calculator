@@ -1,5 +1,7 @@
+import { t } from "./i18n";
+
 const formatUpdatedAt = (date: Date | null) => {
-  if (!date) return "Unavailable";
+  if (!date) return t("unavailable");
   try {
     return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   } catch {
@@ -8,6 +10,6 @@ const formatUpdatedAt = (date: Date | null) => {
 };
 
 export const getDevMenuMessage = (version: string | undefined, updatedAt: Date | null) => {
-  const appVersion = version ?? "Unknown";
-  return `Version: ${appVersion}\nLast updated: ${formatUpdatedAt(updatedAt)}`;
+  const appVersion = version ?? t("unknown");
+  return `${t("version", { version: appVersion })}\n${t("lastUpdated", { date: formatUpdatedAt(updatedAt) })}`;
 };

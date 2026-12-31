@@ -35,6 +35,7 @@ import { PlateSelectorModal } from "@/components/PlateSelectorModal";
 import { ScreenFooter } from "@/components/ScreenFooter";
 import { promptTextInput } from "@/lib/native-prompt";
 import { shouldRequestReview } from "@/lib/review-prompt";
+import { formatCalculationError, t } from "@/lib/i18n";
 
 function cleanWeightInput(text: string): string {
   return text.split('.')[0].replace(/[^0-9]/g, "");
@@ -318,7 +319,7 @@ export default function CalculatorScreen() {
     cancelScheduledReview.current?.();
     setShowTargetPrompt(true);
     promptTextInput({
-      title: "Target Weight",
+      title: t("targetWeight"),
       keyboardType: "decimal-pad",
       onCancel: () => setShowTargetPrompt(false),
       onSubmit: (text) => {
@@ -332,9 +333,11 @@ export default function CalculatorScreen() {
           cancelPendingReview();
           setShowWeightErrorAlert(true);
           Alert.alert(
-            "Invalid weight",
-            `Please enter a number greater than zero${maxTargetInput > 0 ? ` and no more than ${maxTargetInput}` : ""}.`,
-            [{ text: "OK", onPress: () => setShowWeightErrorAlert(false) }],
+            t("invalidWeight"),
+            maxTargetInput > 0
+              ? t("enterNumberUpToMax", { max: maxTargetInput })
+              : t("enterNumberGreaterThanZero"),
+            [{ text: t("ok"), onPress: () => setShowWeightErrorAlert(false) }],
             { onDismiss: () => setShowWeightErrorAlert(false) },
           );
         }
@@ -358,7 +361,7 @@ export default function CalculatorScreen() {
       <View style={[styles.content, { paddingTop: topPad + 20 }]}>
         <View>
           <View style={styles.headerRow}>
-            <Text style={styles.heading}>Barbell</Text>
+            <Text style={styles.heading}>{t("tabBarbell")}</Text>
             <SettingsButton beforeOpen={cancelPendingReview} />
           </View>
         </View>
@@ -376,11 +379,11 @@ export default function CalculatorScreen() {
             onClearPlatePress={handleClearPlatePress}
             infoMessage={
               result && result.success && result.plates.length === 0
-                ? "Your target weight requires no plates. Change your target weight below."
+                ? t("noPlatesNeeded")
                 : undefined
             }
             errorMessage={
-              result && !result.success ? result.errorMessage : undefined
+              result && !result.success && result.error ? formatCalculationError(result.error) : undefined
             }
           />
         </View>
@@ -403,15 +406,15 @@ export default function CalculatorScreen() {
           </>
         }
       >
-        <Text style={styles.targetFooterLabel}>Weight</Text>
+        <Text style={styles.targetFooterLabel}>{t("weight")}</Text>
         <View style={styles.targetInputRow}>
           {selectedIncrement !== null && (
             <Pressable
               style={({ pressed }) => [styles.adjBtn, styles.adjBtnMinus, pressed && styles.adjBtnPressed]}
               onPress={() => adjust(-1)}
               accessibilityRole="button"
-              accessibilityLabel={`Decrease weight by ${selectedIncrement * 2} ${unit}`}
-              accessibilityHint="Reduces the target weight"
+              accessibilityLabel={t("decreaseWeightBy", { amount: selectedIncrement * 2, unit })}
+              accessibilityHint={t("reducesTargetWeight")}
             >
               {Platform.OS === "ios" && (
                 <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
@@ -425,9 +428,9 @@ export default function CalculatorScreen() {
             style={styles.bigInputWrap}
             onPress={handleTargetWeightPress}
             accessibilityRole="button"
-            accessibilityLabel="Weight"
-            accessibilityHint="Tap to enter target weight"
-            accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : "not set" }}
+            accessibilityLabel={t("weight")}
+            accessibilityHint={t("tapToEnterTargetWeight")}
+            accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : t("notSet") }}
           >
             {Platform.OS === "ios" && (
               <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
@@ -479,8 +482,8 @@ export default function CalculatorScreen() {
               style={({ pressed }) => [styles.adjBtn, styles.adjBtnPlus, pressed && styles.adjBtnPressed]}
               onPress={() => adjust(1)}
               accessibilityRole="button"
-              accessibilityLabel={`Increase weight by ${selectedIncrement * 2} ${unit}`}
-              accessibilityHint="Increases the target weight"
+              accessibilityLabel={t("increaseWeightBy", { amount: selectedIncrement * 2, unit })}
+              accessibilityHint={t("increasesTargetWeight")}
             >
               {Platform.OS === "ios" && (
                 <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />

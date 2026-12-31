@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 
 import { DEV_MENU_LONG_PRESS_DELAY_MS, useDevMenuLongPress } from "@/hooks/useDevMenuLongPress";
 import { useTheme } from "@/hooks/useTheme";
+import { t } from "@/lib/i18n";
 
 type SettingsButtonProps = {
   beforeOpen?: () => void;
@@ -28,7 +29,7 @@ export function SettingsButton({ beforeOpen, hitSlop = 4 }: SettingsButtonProps)
       delayLongPress={DEV_MENU_LONG_PRESS_DELAY_MS}
       hitSlop={hitSlop}
       accessibilityRole="button"
-      accessibilityLabel="Settings"
+      accessibilityLabel={t("settings")}
       style={({ pressed }) => [
         styles.button,
         {

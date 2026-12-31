@@ -12,7 +12,11 @@
       "bundleIdentifier": "app.replit.barbellcalculator",
       "buildNumber": "13",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleLocalizations": [
+          "en",
+          "es"
+        ]
       }
     },
     "android": {

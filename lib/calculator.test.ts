@@ -270,7 +270,7 @@ test("calculate respects maxTotalWeight limit", () => {
   assert.strictEqual(result1.totalWeight, 1200);
   assert.deepStrictEqual(result1.plates, []);
   assert.strictEqual(result1.leftover, 0);
-  assert.strictEqual(result1.errorMessage, "Target exceeds the maximum supported weight of 1000");
+  assert.deepStrictEqual(result1.error, { kind: "exceedsMax", maxTotalWeight: 1000, unit: undefined });
 
   // With unit
   const result2 = calculate(1200, barWeight, inventory, 1000, "lb");
@@ -279,7 +279,7 @@ test("calculate respects maxTotalWeight limit", () => {
   assert.strictEqual(result2.totalWeight, 1200);
   assert.deepStrictEqual(result2.plates, []);
   assert.strictEqual(result2.leftover, 0);
-  assert.strictEqual(result2.errorMessage, "Target exceeds the maximum supported weight of 1000 lb");
+  assert.deepStrictEqual(result2.error, { kind: "exceedsMax", maxTotalWeight: 1000, unit: "lb" });
 
   // Edge case where targetTotal is less than barWeight but still exceeds maxTotalWeight
   const result3 = calculate(35, barWeight, inventory, 30, "lb");
@@ -288,7 +288,7 @@ test("calculate respects maxTotalWeight limit", () => {
   assert.strictEqual(result3.totalWeight, 35);
   assert.deepStrictEqual(result3.plates, []);
   assert.strictEqual(result3.leftover, 0);
-  assert.strictEqual(result3.errorMessage, "Target exceeds the maximum supported weight of 30 lb");
+  assert.deepStrictEqual(result3.error, { kind: "exceedsMax", maxTotalWeight: 30, unit: "lb" });
 });
 
 test("getRemainingInventory subtracts plates loaded on the bar", () => {

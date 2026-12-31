@@ -5,6 +5,7 @@ import Animated, { ZoomIn, ZoomOut } from "react-native-reanimated";
 import { plateRowLayoutTransition } from "@/components/plateRowAnimation";
 import { getPlateOutlineColor } from "@/constants/colors";
 import { useTheme } from "@/hooks/useTheme";
+import { t } from "@/lib/i18n";
 
 export const PLATE_DOT_SIZE = 14;
 export const PLATE_DOT_GAP = 8;
@@ -63,7 +64,7 @@ export function PlateColorDots({ color, quantity, dimmed, maxDots, onLayout }: P
       style={styles.container}
       layout={plateRowLayoutTransition}
       onLayout={(e) => onLayout?.(e.nativeEvent.layout.width)}
-      accessibilityLabel={pairCount === 1 ? "1 pair" : `${pairCount} pairs`}
+      accessibilityLabel={pairCount === 1 ? t("onePair") : t("pairs", { count: pairCount })}
     >
       {Array.from({ length: visibleCount }, (_, i) => (
         <PlateDot key={i} color={color} outlineColor={outlineColor} dimmed={dimmed} />

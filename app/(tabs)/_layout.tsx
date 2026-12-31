@@ -10,6 +10,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { ANDROID_TAB_BAR_EXTRA_PADDING, TAB_BAR_HEIGHT } from "@/constants/layout";
 import { useTheme } from "@/hooks/useTheme";
 import { preloadRoute, usePagePreloader } from "@/hooks/usePagePreloader";
+import { t } from "@/lib/i18n";
 
 function PreloadableTabBarButton(props: any) {
   const { to, onPressIn, onPointerEnter, children, style } = props;
@@ -51,15 +52,15 @@ function NativeTabLayout() {
     <NativeTabs blurEffect={blurEffect} tintColor={C.accent} disableTransparentOnScrollEdge>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Icon sf={{ default: "dumbbell", selected: "dumbbell.fill" }} />
-        <NativeTabs.Trigger.Label>Barbell</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t("tabBarbell")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="pr">
         <NativeTabs.Trigger.Icon sf={{ default: "trophy", selected: "trophy.fill" }} />
-        <NativeTabs.Trigger.Label>PR</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t("tabPR")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="inventory">
         <NativeTabs.Trigger.Icon sf={{ default: "list.bullet", selected: "list.bullet" }} />
-        <NativeTabs.Trigger.Label>Inventory</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>{t("tabInventory")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );
@@ -106,7 +107,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Barbell",
+          title: t("tabBarbell"),
           tabBarIcon: ({ focused, size }) => (
             <Ionicons name="barbell-outline" size={size} color={focused ? C.accent : C.textTertiary} />
           ),
@@ -115,7 +116,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="pr"
         options={{
-          title: "PR",
+          title: t("tabPR"),
           tabBarIcon: ({ focused, size }) => (
             <Ionicons name="trophy-outline" size={size} color={focused ? C.accent : C.textTertiary} />
           ),
@@ -124,7 +125,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="inventory"
         options={{
-          title: "Inventory",
+          title: t("tabInventory"),
           tabBarIcon: ({ focused, size }) => (
             <Ionicons name="list-outline" size={size} color={focused ? C.accent : C.textTertiary} />
           ),

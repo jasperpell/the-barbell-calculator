@@ -39,7 +39,7 @@ import { AnimatedNumber } from "@/components/AnimatedNumber";
 import {
   InventoryPresetMenuIOS,
   InventoryPresetTitleButton,
-  CREATE_PRESET_MENU_LABEL,
+  createPresetMenuLabel,
 } from "@/components/InventoryPresetMenu";
 import { estimatePlateRowSeparatorMarginLeft, INVENTORY_ROW_INSET, PlateLabel } from "@/components/PlateLabel";
 import {
@@ -47,6 +47,7 @@ import {
   inventoryRowExiting,
 } from "@/components/plateRowAnimation";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
+import { displayPresetName, t } from "@/lib/i18n";
 
 function PlateRow({
   weight,
@@ -129,13 +130,13 @@ function PlateRow({
                 }
               }}
               accessibilityRole="button"
-              accessibilityLabel={shouldShowTrash ? `Remove ${weight} ${unit} plate` : `Decrease ${weight} ${unit} plate count`}
+              accessibilityLabel={shouldShowTrash ? t("removePlate", { weight, unit }) : t("decreasePlateCount", { weight, unit })}
               accessibilityHint={
                 !editable
-                  ? "Unavailable on the Default preset"
+                  ? t("unavailableOnDefaultPreset")
                   : shouldShowTrash
-                    ? "Removes this plate denomination from the inventory"
-                    : "Decreases plate count by 2"
+                    ? t("removesPlateDenomination")
+                    : t("decreasesPlateCountBy2")
               }
               accessibilityState={{ disabled: !editable }}
             >
@@ -152,11 +153,11 @@ function PlateRow({
           </FadeWhenDisabled>
 
           {Platform.OS !== "web" ? (
-            <View accessibilityLabel={`${quantity} plates`}>
+            <View accessibilityLabel={quantity === 1 ? t("platesCountOne") : t("platesCount", { count: quantity })}>
               <AnimatedNumber value={quantity} size={17} />
             </View>
           ) : (
-            <Text style={styles.qValue} accessibilityLabel={`${quantity} plates`}>{quantity}</Text>
+            <Text style={styles.qValue} accessibilityLabel={quantity === 1 ? t("platesCountOne") : t("platesCount", { count: quantity })}>{quantity}</Text>
           )}
 
           <FadeWhenDisabled disabled={!editable}>
@@ -166,9 +167,9 @@ function PlateRow({
               disabled={!editable}
               onPress={increment}
               accessibilityRole="button"
-              accessibilityLabel={`Increase ${weight} ${unit} plate count`}
+              accessibilityLabel={t("increasePlateCount", { weight, unit })}
               accessibilityHint={
-                editable ? "Increases plate count by 2" : "Unavailable on the Default preset"
+                editable ? t("increasesPlateCountBy2") : t("unavailableOnDefaultPreset")
               }
               accessibilityState={{ disabled: !editable }}
             >
@@ -245,8 +246,9 @@ function AddPlateIcon({
   );
 }
 
-const ADD_PLATE_TITLE = "Add a Plate";
-const CREATE_PRESET_TITLE = "New preset name";
+// Resolved at render/prompt time so titles follow the device language.
+const addPlateTitle = () => t("addAPlate");
+const createPresetTitle = () => t("newPresetName");
 
 function validatePlateWeight(value: string): number | null {
   const n = parseFloat(value);
@@ -273,13 +275,13 @@ function DeletePresetModal({
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
         <Pressable style={styles.androidDialog} onPress={() => {}} accessible={false} accessibilityViewIsModal>
-          <Text style={styles.androidDialogTitle}>Delete preset?</Text>
+          <Text style={styles.androidDialogTitle}>{t("deletePresetTitle")}</Text>
           <Text style={styles.resetConfirmText}>
-            “{presetName}” will be permanently deleted. The default preset will be selected.
+            {t("deletePresetMessage", { name: presetName })}
           </Text>
           <View style={styles.androidDialogActions}>
             <Pressable style={styles.androidDialogCancel} onPress={onClose} accessibilityRole="button">
-              <Text style={styles.androidDialogCancelText}>Cancel</Text>
+              <Text style={styles.androidDialogCancelText}>{t("cancel")}</Text>
             </Pressable>
             <Pressable
               style={[styles.androidDialogConfirm, styles.androidDialogConfirmDestructive]}
@@ -290,7 +292,7 @@ function DeletePresetModal({
                 onClose();
               }}
             >
-              <Text style={styles.androidDialogConfirmText}>Delete</Text>
+              <Text style={styles.androidDialogConfirmText}>{t("delete")}</Text>
             </Pressable>
           </View>
         </Pressable>
@@ -320,7 +322,7 @@ function PresetPickerModal({
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
         <Pressable style={styles.androidDialog} onPress={() => {}} accessible={false} accessibilityViewIsModal>
-          <Text style={styles.androidDialogTitle}>Inventory presets</Text>
+          <Text style={styles.androidDialogTitle}>{t("inventoryPresets")}</Text>
           <View style={styles.presetList}>
             {presets.map((preset) => {
               const selected = preset.id === activePresetId;
@@ -356,10 +358,10 @@ function PresetPickerModal({
               onCreateNew();
             }}
             accessibilityRole="button"
-            accessibilityLabel={CREATE_PRESET_MENU_LABEL}
+            accessibilityLabel={createPresetMenuLabel()}
           >
             <Ionicons name="add" size={18} color={C.accent} />
-            <Text style={styles.createPresetText}>{CREATE_PRESET_MENU_LABEL}</Text>
+            <Text style={styles.createPresetText}>{createPresetMenuLabel()}</Text>
           </Pressable>
         </Pressable>
       </Pressable>
@@ -383,7 +385,7 @@ function NamePresetModal({
   const handleSubmit = () => {
     const name = validatePresetName(value);
     if (name === null) {
-      Alert.alert("Invalid name", "Please enter a name for the preset.");
+      Alert.alert(t("invalidName"), t("enterPresetName"));
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -395,12 +397,12 @@ function NamePresetModal({
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
         <Pressable style={styles.androidDialog} onPress={() => {}} accessible={false} accessibilityViewIsModal>
-          <Text style={styles.androidDialogTitle}>{CREATE_PRESET_TITLE}</Text>
+          <Text style={styles.androidDialogTitle}>{createPresetTitle()}</Text>
           <TextInput
             style={styles.androidDialogInput}
             value={value}
             onChangeText={setValue}
-            placeholder="Name"
+            placeholder={t("name")}
             placeholderTextColor={C.textTertiary}
             autoFocus
             returnKeyType="done"
@@ -408,10 +410,10 @@ function NamePresetModal({
           />
           <View style={styles.androidDialogActions}>
             <Pressable style={styles.androidDialogCancel} onPress={onClose} accessibilityRole="button">
-              <Text style={styles.androidDialogCancelText}>Cancel</Text>
+              <Text style={styles.androidDialogCancelText}>{t("cancel")}</Text>
             </Pressable>
             <Pressable style={styles.androidDialogConfirm} onPress={handleSubmit} accessibilityRole="button">
-              <Text style={styles.androidDialogConfirmText}>Create</Text>
+              <Text style={styles.androidDialogConfirmText}>{t("create")}</Text>
             </Pressable>
           </View>
         </Pressable>
@@ -438,7 +440,7 @@ function AddPlateModal({
   const handleAdd = () => {
     const n = validatePlateWeight(value);
     if (n === null) {
-      Alert.alert("Invalid weight", "Please enter a valid weight greater than 0.");
+      Alert.alert(t("invalidWeight"), t("enterValidWeightGreaterThanZero"));
       return;
     }
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -450,13 +452,13 @@ function AddPlateModal({
     <Modal transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalOverlay} onPress={onClose}>
         <Pressable style={styles.androidDialog} onPress={() => {}} accessible={false} accessibilityViewIsModal>
-          <Text style={styles.androidDialogTitle}>{ADD_PLATE_TITLE}</Text>
+          <Text style={styles.androidDialogTitle}>{addPlateTitle()}</Text>
           <TextInput
             style={styles.androidDialogInput}
             value={value}
             onChangeText={setValue}
             keyboardType="decimal-pad"
-            placeholder={`Weight (${unit})`}
+            placeholder={t("weightPlaceholder", { unit })}
             placeholderTextColor={C.textTertiary}
             autoFocus
             returnKeyType="done"
@@ -464,10 +466,10 @@ function AddPlateModal({
           />
           <View style={styles.androidDialogActions}>
             <Pressable style={styles.androidDialogCancel} onPress={onClose} accessibilityRole="button">
-              <Text style={styles.androidDialogCancelText}>Cancel</Text>
+              <Text style={styles.androidDialogCancelText}>{t("cancel")}</Text>
             </Pressable>
             <Pressable style={styles.androidDialogConfirm} onPress={handleAdd} accessibilityRole="button">
-              <Text style={styles.androidDialogConfirmText}>Add</Text>
+              <Text style={styles.androidDialogConfirmText}>{t("add")}</Text>
             </Pressable>
           </View>
         </Pressable>
@@ -543,6 +545,12 @@ function InventoryContent() {
   } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
+  // Built-in preset names ("Default"/"Custom") translate for display only.
+  const displayPresets = useMemo(
+    () => presets.map((preset) => ({ ...preset, name: displayPresetName(preset) })),
+    [presets],
+  );
+  const activePresetDisplayName = displayPresetName(activePreset);
   const [showAddPlateModal, setShowAddPlateModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPresetPicker, setShowPresetPicker] = useState(false);
@@ -612,14 +620,14 @@ function InventoryContent() {
     }
 
     promptTextInput({
-      title: CREATE_PRESET_TITLE,
-      placeholder: "Name",
-      confirmText: "Create",
+      title: createPresetTitle(),
+      placeholder: t("name"),
+      confirmText: t("create"),
       keyboardType: "default",
       onSubmit: (value) => {
         const name = validatePresetName(value);
         if (name === null) {
-          Alert.alert("Invalid name", "Please enter a name for the preset.");
+          Alert.alert(t("invalidName"), t("enterPresetName"));
           return;
         }
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -644,12 +652,12 @@ function InventoryContent() {
     }
 
     Alert.alert(
-      "Delete preset?",
-      `“${activePreset.name}” will be permanently deleted. The default preset will be selected.`,
+      t("deletePresetTitle"),
+      t("deletePresetMessage", { name: activePresetDisplayName }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: t("delete"),
           style: "destructive",
           onPress: () => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -669,13 +677,13 @@ function InventoryContent() {
     }
 
     promptTextInput({
-      title: ADD_PLATE_TITLE,
-      confirmText: "Add",
+      title: addPlateTitle(),
+      confirmText: t("add"),
       keyboardType: "decimal-pad",
       onSubmit: (value) => {
         const n = validatePlateWeight(value);
         if (n === null) {
-          Alert.alert("Invalid weight", "Please enter a valid weight greater than 0.");
+          Alert.alert(t("invalidWeight"), t("enterValidWeightGreaterThanZero"));
           return;
         }
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -703,9 +711,9 @@ function InventoryContent() {
           <View style={styles.titleSlot}>
             {Platform.OS === "ios" ? (
               <InventoryPresetMenuIOS
-                presets={presets}
+                presets={displayPresets}
                 activePresetId={activePreset.id}
-                activePresetName={activePreset.name}
+                activePresetName={activePresetDisplayName}
                 onSelect={handleSelectPreset}
                 onCreateNew={handleCreateNewFromMenu}
                 C={C}
@@ -713,7 +721,7 @@ function InventoryContent() {
               />
             ) : (
               <InventoryPresetTitleButton
-                activePresetName={activePreset.name}
+                activePresetName={activePresetDisplayName}
                 onPress={() => {
                   Haptics.selectionAsync();
                   setShowPresetPicker(true);
@@ -735,11 +743,11 @@ function InventoryContent() {
                 onPress={handleDeletePress}
                 disabled={isDefaultPreset}
                 accessibilityRole="button"
-                accessibilityLabel="Delete preset"
+                accessibilityLabel={t("deletePreset")}
                 accessibilityHint={
                   isDefaultPreset
-                    ? "Unavailable on the Default preset"
-                    : "Deletes the current inventory preset"
+                    ? t("unavailableOnDefaultPreset")
+                    : t("deletesCurrentPreset")
                 }
                 accessibilityState={{ disabled: isDefaultPreset }}
               >
@@ -759,11 +767,11 @@ function InventoryContent() {
               onPress={handleAddPlatePress}
               disabled={isDefaultPreset}
               accessibilityRole="button"
-              accessibilityLabel="Add plate"
+              accessibilityLabel={t("addPlate")}
               accessibilityHint={
                 isDefaultPreset
-                  ? "Unavailable on the Default preset. Create a new preset to edit plates."
-                  : "Add a new plate denomination to the inventory"
+                  ? t("unavailableOnDefaultPresetCreate")
+                  : t("addNewPlateDenomination")
               }
               accessibilityState={{ disabled: isDefaultPreset }}
             >
@@ -780,10 +788,14 @@ function InventoryContent() {
               frameAlignment="leading"
               inline
             />
-            <Text style={styles.subheading}>plates</Text>
+            <Text style={styles.subheading}>
+              {totalPlates === 1 ? t("plateWord") : t("platesWord")}
+            </Text>
           </View>
         ) : (
-          <Text style={styles.subheading}>{totalPlates} plates</Text>
+          <Text style={styles.subheading}>
+            {totalPlates === 1 ? t("platesCountOne") : t("platesCount", { count: totalPlates })}
+          </Text>
         )}
       </View>
       <LinearGradient
@@ -809,11 +821,11 @@ function InventoryContent() {
               <View style={[StyleSheet.absoluteFill, styles.emptyIconOverlay]} />
               <Ionicons name="layers-outline" size={32} color={C.textTertiary} />
             </View>
-            <Text style={styles.emptyTitle}>No plates</Text>
+            <Text style={styles.emptyTitle}>{t("noPlates")}</Text>
             <Text style={styles.emptyText}>
               {isDefaultPreset
-                ? "Create a new preset to customize plates"
-                : "Tap + to add plate denominations"}
+                ? t("createPresetToCustomize")
+                : t("tapPlusToAddPlates")}
             </Text>
           </View>
         ) : (
@@ -854,8 +866,8 @@ function InventoryContent() {
 
         <Text style={styles.footnote}>
           {isDefaultPreset
-            ? "This preset can’t be edited. Create a new preset to customize your plates."
-            : "Set how many plates you have access to. The calculator uses this to find the best combination."}
+            ? t("footnoteDefaultPreset")
+            : t("footnoteCustomPreset")}
         </Text>
       </ScrollView>
 
@@ -873,7 +885,7 @@ function InventoryContent() {
 
       {showDeleteModal && (
         <DeletePresetModal
-          presetName={activePreset.name}
+          presetName={activePresetDisplayName}
           onConfirm={handleDeleteActivePreset}
           onClose={() => setShowDeleteModal(false)}
           styles={styles}
@@ -882,7 +894,7 @@ function InventoryContent() {
 
       {showPresetPicker && (
         <PresetPickerModal
-          presets={presets}
+          presets={displayPresets}
           activePresetId={activePreset.id}
           onSelect={handleSelectPreset}
           onCreateNew={promptCreatePreset}
