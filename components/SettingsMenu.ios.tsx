@@ -232,7 +232,6 @@ export function SettingsMenu() {
   const handleBarWeightPress = useCallback(() => {
     promptTextInput({
       title: t("barWeight"),
-      defaultValue: String(barWeight),
       keyboardType: "decimal-pad",
       onSubmit: (text) => {
         const clean = text.replace(/[^0-9.]/g, "");
@@ -243,7 +242,7 @@ export function SettingsMenu() {
         }
       },
     });
-  }, [barWeight, setBarWeight]);
+  }, [setBarWeight]);
 
   const handlePlateColorMode = useCallback(
     (value: PlateColorMode) => {
@@ -314,15 +313,14 @@ export function SettingsMenu() {
             <Section modifiers={[listSectionMargins({ edges: "top", length: 10 }), solidBottom]}>
               <Button
                 modifiers={[
-                  buttonStyle("plain"),
                   accessibilityLabel(t("barWeight")),
                   accessibilityHint(t("tapToSetBarWeight")),
                   accessibilityValue(`${barWeight} ${unit}`),
                 ]}
                 onPress={handleBarWeightPress}
               >
-                <HStack>
-                  <Text>{t("barWeight")}</Text>
+                <HStack modifiers={[contentShape(shapes.rectangle())]}>
+                  <Text modifiers={[foregroundStyle(C.text)]}>{t("barWeight")}</Text>
                   <Spacer />
                   <Text modifiers={[foregroundStyle(C.accent), monospacedDigit()]}>
                     {`${barWeight} ${unit}`}
@@ -402,7 +400,6 @@ export function SettingsMenu() {
             <Section key="rating" modifiers={[listSectionMargins({ edges: "top", length: 14 })]}>
               <Button
                 modifiers={[
-                  buttonStyle("plain"),
                   disabled(reviewing),
                   accessibilityLabel(t("rateApp")),
                   accessibilityHint(t("opensRatingPrompt")),
@@ -468,14 +465,15 @@ export function SettingsMenu() {
                     key={algo}
                     onPress={() => handleAlgorithmChange(algo, !isSelected)}
                     modifiers={[
-                      buttonStyle("plain"),
                       disabled(isSelected && !canDeselect),
                       accessibilityLabel(t("algorithmName", { name: PR_ALGORITHM_LABELS[algo] })),
                       accessibilityValue(isSelected ? t("selected") : t("notSelected")),
                     ]}
                   >
                     <HStack modifiers={[contentShape(shapes.rectangle())]}>
-                      <Text>{PR_ALGORITHM_LABELS[algo]}</Text>
+                      <Text modifiers={[foregroundStyle(isSelected && !canDeselect ? C.textSecondary : C.text)]}>
+                        {PR_ALGORITHM_LABELS[algo]}
+                      </Text>
                       <Spacer />
                       <AlgorithmCheckmark selected={isSelected} color={C.accent} />
                     </HStack>
