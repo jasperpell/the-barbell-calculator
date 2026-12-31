@@ -391,7 +391,9 @@ export function SettingsMenu() {
                   <Text>{t("algorithms1RM")}</Text>
                   <Spacer />
                   <Text modifiers={[foregroundStyle(C.textSecondary)]}>
-                    {t("selectedCount", { count: prAlgorithms.length })}
+                    {prAlgorithms.length === 1
+                      ? t("selectedCountOne")
+                      : t("selectedCount", { count: prAlgorithms.length })}
                   </Text>
                 </HStack>
               </NavigationLink>

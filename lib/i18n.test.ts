@@ -1,8 +1,27 @@
-import test from "node:test";
+import test, { afterEach, beforeEach } from "node:test";
 import assert from "node:assert";
 
-import { catalogs, displayPresetName, formatCalculationError, resolveLanguage, setLanguage, translate } from "./i18n";
+import {
+  catalogs,
+  displayPresetName,
+  formatCalculationError,
+  getLanguage,
+  resolveLanguage,
+  setLanguage,
+  translate,
+  type Language,
+} from "./i18n";
 import { en } from "./i18n/en";
+
+let previousLanguage: Language;
+
+beforeEach(() => {
+  previousLanguage = getLanguage();
+});
+
+afterEach(() => {
+  setLanguage(previousLanguage);
+});
 
 test("every language has exactly the same keys as English", () => {
   const englishKeys = Object.keys(en).sort();
@@ -77,15 +96,38 @@ test("calculator errors are worded from the catalog", () => {
     }),
     "No se puede alcanzar 150 lb — faltan 5 lb. Lo más cercano: 145 lb",
   );
-  setLanguage("en");
+});
+
+test("singular/plural count messages agree in Spanish and English", () => {
+  assert.strictEqual(translate("es", "selectedCountOne"), "1 seleccionado");
+  assert.strictEqual(translate("es", "selectedCount", { count: 2 }), "2 seleccionados");
+  assert.strictEqual(translate("es", "platesCountOne"), "1 disco");
+  assert.strictEqual(translate("es", "platesCount", { count: 2 }), "2 discos");
+  assert.strictEqual(translate("es", "plateWord"), "disco");
+  assert.strictEqual(translate("en", "selectedCountOne"), "1 selected");
+  assert.strictEqual(translate("en", "platesCountOne"), "1 plate");
 });
 
 test("built-in preset names translate only for display", () => {
   setLanguage("es");
   assert.strictEqual(displayPresetName({ name: "Default", isDefault: true }), "Predeterminado");
-  assert.strictEqual(displayPresetName({ name: "Custom", isDefault: false }), "Personalizado");
+  assert.strictEqual(
+    displayPresetName({ name: "Custom", isDefault: false, isMigratedCustom: true }),
+    "Personalizado",
+  );
+  assert.strictEqual(
+    displayPresetName({ name: "Custom", isDefault: false }),
+    "Personalizado",
+  );
+  assert.strictEqual(
+    displayPresetName({ name: "Custom", isDefault: false, isMigratedCustom: false }),
+    "Custom",
+  );
   assert.strictEqual(displayPresetName({ name: "Garage", isDefault: false }), "Garage");
   setLanguage("en");
   assert.strictEqual(displayPresetName({ name: "Default", isDefault: true }), "Default");
-  assert.strictEqual(displayPresetName({ name: "Custom", isDefault: false }), "Custom");
+  assert.strictEqual(
+    displayPresetName({ name: "Custom", isDefault: false, isMigratedCustom: true }),
+    "Custom",
+  );
 });

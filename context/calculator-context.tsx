@@ -512,7 +512,9 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       const trimmed = name.trim();
       if (!trimmed) return;
       const defaultPreset = findPreset(presets, DEFAULT_PRESET_ID);
-      const next = createUserPreset(trimmed, defaultPreset.plates);
+      const next = createUserPreset(trimmed, defaultPreset.plates, {
+        isMigratedCustom: false,
+      });
       if (unit === "kg") {
         setKgPresetsState((prev) => [...prev, next]);
         setKgActivePresetIdState(next.id);

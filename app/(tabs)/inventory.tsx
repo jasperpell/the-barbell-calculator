@@ -153,11 +153,11 @@ function PlateRow({
           </FadeWhenDisabled>
 
           {Platform.OS !== "web" ? (
-            <View accessibilityLabel={t("platesCount", { count: quantity })}>
+            <View accessibilityLabel={quantity === 1 ? t("platesCountOne") : t("platesCount", { count: quantity })}>
               <AnimatedNumber value={quantity} size={17} />
             </View>
           ) : (
-            <Text style={styles.qValue} accessibilityLabel={t("platesCount", { count: quantity })}>{quantity}</Text>
+            <Text style={styles.qValue} accessibilityLabel={quantity === 1 ? t("platesCountOne") : t("platesCount", { count: quantity })}>{quantity}</Text>
           )}
 
           <FadeWhenDisabled disabled={!editable}>
@@ -788,10 +788,14 @@ function InventoryContent() {
               frameAlignment="leading"
               inline
             />
-            <Text style={styles.subheading}>{t("platesWord")}</Text>
+            <Text style={styles.subheading}>
+              {totalPlates === 1 ? t("plateWord") : t("platesWord")}
+            </Text>
           </View>
         ) : (
-          <Text style={styles.subheading}>{t("platesCount", { count: totalPlates })}</Text>
+          <Text style={styles.subheading}>
+            {totalPlates === 1 ? t("platesCountOne") : t("platesCount", { count: totalPlates })}
+          </Text>
         )}
       </View>
       <LinearGradient

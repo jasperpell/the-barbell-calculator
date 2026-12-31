@@ -69,6 +69,8 @@ export const es: Record<MessageKey, string> = {
 
   // Inventory screen
   platesWord: "discos",
+  plateWord: "disco",
+  platesCountOne: "1 disco",
   platesCount: "{count} discos",
   removePlate: "Quitar disco de {weight} {unit}",
   decreasePlateCount: "Reducir la cantidad de discos de {weight} {unit}",
@@ -127,6 +129,7 @@ export const es: Record<MessageKey, string> = {
   colorGray: "Gris",
   colorWhite: "Blanco",
   algorithms1RM: "Algoritmos de 1RM",
+  selectedCountOne: "1 seleccionado",
   selectedCount: "{count} seleccionados",
   algorithmsFooter:
     "Selecciona qué fórmulas incluir al calcular tu repetición máxima. Los algoritmos seleccionados se promedian para producir la estimación.",
@@ -146,7 +149,7 @@ export const es: Record<MessageKey, string> = {
   viewErrorDetails: "Ver detalles del error",
   closeErrorDetails: "Cerrar detalles del error",
   errorLabel: "Error",
-  stackTrace: "Rastro de la pila",
+  stackTrace: "Traza de la pila",
   oops: "¡Ups!",
   screenDoesNotExist: "Esta pantalla no existe.",
   goToHomeScreen: "¡Ir a la pantalla de inicio!",

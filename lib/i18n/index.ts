@@ -85,11 +85,19 @@ export function formatCalculationError(error: CalculationError): string {
 
 /**
  * Display name for an inventory preset. The built-in "Default" and migrated
- * "Custom" names are translated only when shown; saved values and names the
- * user typed are never rewritten.
+ * "Custom" presets are translated only when shown; saved values are never
+ * rewritten. User-created presets with `isMigratedCustom: false` keep their
+ * exact typed name even if it equals "Custom"; legacy saved presets without
+ * the flag fall back to matching MIGRATED_CUSTOM_PRESET_NAME.
  */
-export function displayPresetName(preset: { name: string; isDefault: boolean }): string {
+export function displayPresetName(preset: {
+  name: string;
+  isDefault: boolean;
+  isMigratedCustom?: boolean;
+}): string {
   if (preset.isDefault) return t("presetDefault");
+  if (preset.isMigratedCustom === true) return t("presetCustom");
+  if (preset.isMigratedCustom === false) return preset.name;
   if (preset.name === MIGRATED_CUSTOM_PRESET_NAME) return t("presetCustom");
   return preset.name;
 }

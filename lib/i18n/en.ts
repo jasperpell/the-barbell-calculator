@@ -76,6 +76,8 @@ export const en = {
 
   // Inventory screen
   platesWord: "plates",
+  plateWord: "plate",
+  platesCountOne: "1 plate",
   platesCount: "{count} plates",
   removePlate: "Remove {weight} {unit} plate",
   decreasePlateCount: "Decrease {weight} {unit} plate count",
@@ -134,6 +136,7 @@ export const en = {
   colorGray: "Gray",
   colorWhite: "White",
   algorithms1RM: "1RM Algorithms",
+  selectedCountOne: "1 selected",
   selectedCount: "{count} selected",
   algorithmsFooter:
     "Select which formulas to include when calculating your one-rep max. The selected algorithms get averaged to produce the estimation.",
