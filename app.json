@@ -12,11 +12,7 @@
       "bundleIdentifier": "app.replit.barbellcalculator",
       "buildNumber": "13",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false,
-        "CFBundleLocalizations": [
-          "en",
-          "es"
-        ]
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
@@ -47,6 +43,15 @@
       "expo-router",
       "expo-font",
       "expo-web-browser",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": [
+            "en",
+            "es"
+          ]
+        }
+      ],
       [
         "expo-build-properties",
         {

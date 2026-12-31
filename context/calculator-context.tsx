@@ -10,7 +10,7 @@ import React, {
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Appearance } from "react-native";
-import { getLocales } from "expo-localization";
+import { getDeviceLocale } from "@/lib/device-locale";
 import {
   PlateEntry,
   CalculationResult,
@@ -170,7 +170,7 @@ function findPreset(presets: InventoryPreset[], id: string): InventoryPreset {
 
 function detectInitialUnit(): Unit {
   try {
-    return resolveInitialUnit(getLocales()[0]);
+    return resolveInitialUnit(getDeviceLocale());
   } catch {
     return "kg";
   }
