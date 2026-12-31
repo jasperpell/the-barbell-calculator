@@ -231,7 +231,6 @@ export function SettingsMenu() {
   const handleBarWeightPress = useCallback(() => {
     promptTextInput({
       title: "Bar weight",
-      defaultValue: String(barWeight),
       keyboardType: "decimal-pad",
       onSubmit: (text) => {
         const clean = text.replace(/[^0-9.]/g, "");
@@ -242,7 +241,7 @@ export function SettingsMenu() {
         }
       },
     });
-  }, [barWeight, setBarWeight]);
+  }, [setBarWeight]);
 
   const handlePlateColorMode = useCallback(
     (value: PlateColorMode) => {
@@ -313,15 +312,14 @@ export function SettingsMenu() {
             <Section modifiers={[listSectionMargins({ edges: "top", length: 10 }), solidBottom]}>
               <Button
                 modifiers={[
-                  buttonStyle("plain"),
                   accessibilityLabel("Bar weight"),
                   accessibilityHint("Tap to set bar weight"),
                   accessibilityValue(`${barWeight} ${unit}`),
                 ]}
                 onPress={handleBarWeightPress}
               >
-                <HStack>
-                  <Text>Bar weight</Text>
+                <HStack modifiers={[contentShape(shapes.rectangle())]}>
+                  <Text modifiers={[foregroundStyle(C.text)]}>Bar weight</Text>
                   <Spacer />
                   <Text modifiers={[foregroundStyle(C.accent), monospacedDigit()]}>
                     {`${barWeight} ${unit}`}
@@ -401,7 +399,6 @@ export function SettingsMenu() {
             <Section key="rating" modifiers={[listSectionMargins({ edges: "top", length: 14 })]}>
               <Button
                 modifiers={[
-                  buttonStyle("plain"),
                   disabled(reviewing),
                   accessibilityLabel("Rate “The Barbell Calculator”"),
                   accessibilityHint("Opens the App Store rating prompt"),
@@ -467,14 +464,15 @@ export function SettingsMenu() {
                     key={algo}
                     onPress={() => handleAlgorithmChange(algo, !isSelected)}
                     modifiers={[
-                      buttonStyle("plain"),
                       disabled(isSelected && !canDeselect),
                       accessibilityLabel(`${PR_ALGORITHM_LABELS[algo]} algorithm`),
                       accessibilityValue(isSelected ? "Selected" : "Not selected"),
                     ]}
                   >
                     <HStack modifiers={[contentShape(shapes.rectangle())]}>
-                      <Text>{PR_ALGORITHM_LABELS[algo]}</Text>
+                      <Text modifiers={[foregroundStyle(isSelected && !canDeselect ? C.textSecondary : C.text)]}>
+                        {PR_ALGORITHM_LABELS[algo]}
+                      </Text>
                       <Spacer />
                       <AlgorithmCheckmark selected={isSelected} color={C.accent} />
                     </HStack>
