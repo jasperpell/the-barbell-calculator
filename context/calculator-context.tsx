@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Appearance } from "react-native";
+import { getLocales } from "expo-localization";
 import {
   PlateEntry,
   CalculationResult,
@@ -43,6 +44,7 @@ import {
   normalizeReviewPromptState,
   recordSuccessfulCalculation as recordSuccessfulCalculationState,
 } from "@/lib/review-prompt";
+import { resolveInitialUnit } from "@/lib/unit-preference";
 
 type Unit = "kg" | "lb";
 
@@ -164,6 +166,14 @@ function parseSavedReps(value: unknown): number {
 
 function findPreset(presets: InventoryPreset[], id: string): InventoryPreset {
   return presets.find((p) => p.id === id) ?? presets[0];
+}
+
+function detectInitialUnit(): Unit {
+  try {
+    return resolveInitialUnit(getLocales()[0]);
+  } catch {
+    return "kg";
+  }
 }
 
 
@@ -336,7 +346,20 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
             setLbActivePresetIdState(resolvedPresets.lbActivePresetId);
           } catch {}
         } else {
+          const initialUnit = detectInitialUnit();
+          const initialBarWeight =
+            initialUnit === "lb" ? DEFAULT_LB_BAR_WEIGHT : DEFAULT_KG_BAR_WEIGHT;
+          setUnitState(initialUnit);
+          setBarWeightState(initialBarWeight);
           setReviewPromptState(initialReviewPromptState);
+          await AsyncStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              unit: initialUnit,
+              barWeight: initialBarWeight,
+              reviewPrompt: initialReviewPromptState,
+            }),
+          );
         }
       }
     }).catch(() => {
