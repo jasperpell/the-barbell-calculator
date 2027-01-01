@@ -929,7 +929,7 @@ function makeStyles(C: ColorPalette) {
     },
     heading: {
       fontSize: 34,
-      fontFamily: "Inter_700Bold",
+      fontWeight: "700",
       color: C.text,
       letterSpacing: 0.37,
     },
@@ -940,7 +940,7 @@ function makeStyles(C: ColorPalette) {
     },
     subheading: {
       fontSize: 13,
-      fontFamily: "Inter_400Regular",
+      fontWeight: "400",
       color: C.textSecondary,
     },
     headerActions: {
@@ -977,12 +977,12 @@ function makeStyles(C: ColorPalette) {
     },
     plateWeight: {
       fontSize: 17,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.text,
     },
     plateUnit: {
       fontSize: 13,
-      fontFamily: "Inter_400Regular",
+      fontWeight: "400",
       color: C.textSecondary,
     },
     quantityControl: {
@@ -995,7 +995,7 @@ function makeStyles(C: ColorPalette) {
     },
     qValue: {
       fontSize: 17,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.text,
       minWidth: 28,
       textAlign: "center",
@@ -1023,12 +1023,12 @@ function makeStyles(C: ColorPalette) {
     },
     emptyTitle: {
       fontSize: 17,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.text,
     },
     emptyText: {
       fontSize: 14,
-      fontFamily: "Inter_400Regular",
+      fontWeight: "400",
       color: C.textSecondary,
       textAlign: "center",
       paddingHorizontal: 24,
@@ -1036,7 +1036,7 @@ function makeStyles(C: ColorPalette) {
     },
     footnote: {
       fontSize: 13,
-      fontFamily: "Inter_400Regular",
+      fontWeight: "400",
       color: C.textSecondary,
       paddingHorizontal: PLATE_ROW_HORIZONTAL_PADDING,
       lineHeight: 18,
@@ -1059,7 +1059,6 @@ function makeStyles(C: ColorPalette) {
     },
     androidDialogTitle: {
       fontSize: 17,
-      fontFamily: "Inter_700Bold",
       fontWeight: "700",
       color: C.text,
     },
@@ -1069,7 +1068,7 @@ function makeStyles(C: ColorPalette) {
       paddingHorizontal: 14,
       paddingVertical: 12,
       fontSize: 18,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.text,
     },
     androidDialogActions: {
@@ -1086,7 +1085,7 @@ function makeStyles(C: ColorPalette) {
     },
     androidDialogCancelText: {
       fontSize: 16,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.textSecondary,
     },
     androidDialogConfirm: {
@@ -1102,12 +1101,12 @@ function makeStyles(C: ColorPalette) {
     },
     androidDialogConfirmText: {
       fontSize: 16,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: "#fff",
     },
     resetConfirmText: {
       fontSize: 14,
-      fontFamily: "Inter_400Regular",
+      fontWeight: "400",
       color: C.textSecondary,
       lineHeight: 20,
     },
@@ -1125,12 +1124,12 @@ function makeStyles(C: ColorPalette) {
     },
     presetRowText: {
       fontSize: 16,
-      fontFamily: "Inter_500Medium",
+      fontWeight: "500",
       color: C.text,
       flexShrink: 1,
     },
     presetRowTextSelected: {
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.accent,
     },
     createPresetRow: {
@@ -1142,7 +1141,7 @@ function makeStyles(C: ColorPalette) {
     },
     createPresetText: {
       fontSize: 16,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.accent,
     },
   });

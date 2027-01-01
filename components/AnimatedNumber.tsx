@@ -25,6 +25,8 @@ type AnimatedNumberProps = {
   adjustsFontSizeToFit?: boolean;
   /** Size to the text when it sits next to an inline label. */
   inline?: boolean;
+  /** Use SF Pro Rounded on iOS. Defaults to true for large display sizes (32 pt and up). */
+  rounded?: boolean;
 };
 
 export function AnimatedNumber({
@@ -35,6 +37,7 @@ export function AnimatedNumber({
   frameAlignment = 'center',
   adjustsFontSizeToFit = false,
   inline = false,
+  rounded = size >= 32,
 }: AnimatedNumberProps) {
   const C = useTheme();
   const textColor = color ?? C.text;
@@ -51,7 +54,7 @@ export function AnimatedNumber({
   }, [numValue]);
 
   const modifiers: any[] = [
-    font({ size, weight: 'bold', design: 'rounded' }),
+    font(rounded ? { size, weight: 'bold', design: 'rounded' } : { size, weight: 'bold' }),
     contentTransition('numericText', { countsDown }),
     animation(Animation.spring(), numValue),
     monospacedDigit(),
@@ -60,7 +63,7 @@ export function AnimatedNumber({
   ];
 
   if (isIOS && inline) {
-    // Measure the actual rounded SwiftUI digits so they fit next to the label.
+    // Measure the actual SwiftUI digits so they fit next to the label.
     // Reserve a line before the native measurement arrives.
     return (
       <Host

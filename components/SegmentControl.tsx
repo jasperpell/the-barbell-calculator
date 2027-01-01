@@ -77,7 +77,7 @@ function makeStyles(C: ColorPalette) {
     },
     text: {
       fontSize: 13,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.textSecondary,
     },
     selectedText: {

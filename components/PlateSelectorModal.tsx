@@ -211,7 +211,7 @@ function makeStyles(C: ColorPalette, useSheetGlass: boolean) {
     },
     emptyText: {
       fontSize: 15,
-      fontFamily: "Inter_400Regular",
+      fontWeight: "400",
       color: C.textSecondary,
       lineHeight: 20,
       textAlign: "center",
@@ -252,17 +252,17 @@ function makeStyles(C: ColorPalette, useSheetGlass: boolean) {
     },
     plateWeight: {
       fontSize: 17,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.text,
     },
     plateUnit: {
       fontSize: 13,
-      fontFamily: "Inter_400Regular",
+      fontWeight: "400",
       color: C.textSecondary,
     },
     quantity: {
       fontSize: 17,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       fontVariant: ["tabular-nums"],
       color: C.text,
       minWidth: QUANTITY_MIN_WIDTH,

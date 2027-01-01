@@ -571,7 +571,7 @@ function makeStyles(C: ColorPalette) {
     },
     heading: {
       fontSize: 34,
-      fontFamily: "Inter_700Bold",
+      fontWeight: "700",
       color: C.text,
       letterSpacing: 0.37,
     },
@@ -613,7 +613,7 @@ function makeStyles(C: ColorPalette) {
     },
     targetFooterLabel: {
       fontSize: 13,
-      fontFamily: "Inter_500Medium",
+      fontWeight: "500",
       color: C.textSecondary,
       textAlign: "center",
     },
@@ -641,7 +641,7 @@ function makeStyles(C: ColorPalette) {
       flex: 1,
       minWidth: 0,
       fontSize: 44,
-      fontFamily: "Inter_700Bold",
+      fontWeight: "700",
       color: C.text,
       letterSpacing: -1,
       textAlign: "center",
@@ -656,7 +656,7 @@ function makeStyles(C: ColorPalette) {
       // Leave room for the value even at large accessibility text sizes.
       maxWidth: "30%",
       fontSize: 22,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.textSecondary,
     },
     adjBtnSurface: {
@@ -675,12 +675,12 @@ function makeStyles(C: ColorPalette) {
     },
     adjBtnLabel: {
       fontSize: 12,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: getContrastTextColor(C.accent),
     },
     adjBtnLabelMinus: {
       fontSize: 12,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.accent,
     },
     adjBtnLabelNeutral: {

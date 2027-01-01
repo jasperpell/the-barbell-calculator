@@ -46,7 +46,6 @@ The App Store listing describes it as free, with no ads and no account. Bar weig
 - React Context for calculator state, persisted with AsyncStorage
 - `@expo/ui` SwiftUI numeric text on iOS, and `@expo/ui` community bottom sheets
 - `react-native-reanimated` and `expo-haptics`
-- Inter, from `@expo-google-fonts/inter`
 - EAS Build and EAS Update (`eas.json`, `expo-updates`)
 - `expo-observe`, configured in the root layout, and the `expo-insights` dependency
 - Express 5, for the web and static-hosting path

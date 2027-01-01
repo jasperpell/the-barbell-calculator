@@ -488,7 +488,7 @@ function makeStyles(C: ColorPalette) {
     },
     screenTitle: {
       fontSize: 34,
-      fontFamily: "Inter_700Bold",
+      fontWeight: "700",
       color: C.text,
       letterSpacing: 0.37,
     },
@@ -520,7 +520,7 @@ function makeStyles(C: ColorPalette) {
     },
     resultLabel: {
       fontSize: 13,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.textSecondary,
       textTransform: "uppercase",
       letterSpacing: 1,
@@ -545,19 +545,19 @@ function makeStyles(C: ColorPalette) {
     },
     resultValue: {
       fontSize: 96,
-      fontFamily: "Inter_700Bold",
+      fontWeight: "700",
       color: C.text,
       letterSpacing: -2,
       lineHeight: 96,
     },
     resultUnit: {
       fontSize: 22,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.textSecondary,
     },
     resultPlaceholder: {
       fontSize: 96,
-      fontFamily: "Inter_700Bold",
+      fontWeight: "700",
       color: C.textTertiary,
       letterSpacing: -2,
       lineHeight: 96,
@@ -594,7 +594,7 @@ function makeStyles(C: ColorPalette) {
     },
     footerLabel: {
       fontSize: 13,
-      fontFamily: "Inter_500Medium",
+      fontWeight: "500",
       color: C.textSecondary,
       textAlign: "center",
     },
@@ -610,7 +610,7 @@ function makeStyles(C: ColorPalette) {
     },
     bigInput: {
       fontSize: 44,
-      fontFamily: "Inter_700Bold",
+      fontWeight: "700",
       color: C.text,
       letterSpacing: -1,
       textAlign: "center",
@@ -629,7 +629,7 @@ function makeStyles(C: ColorPalette) {
     },
     bigInputUnit: {
       fontSize: 22,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.textSecondary,
     },
     // Reps row (same pattern as barbell targetInputRow)
@@ -654,12 +654,12 @@ function makeStyles(C: ColorPalette) {
     },
     adjBtnLabel: {
       fontSize: 12,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: getContrastTextColor(C.accent),
     },
     adjBtnLabelMinus: {
       fontSize: 12,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.accent,
     },
     adjBtnLabelNeutral: {
@@ -698,7 +698,7 @@ function makeStyles(C: ColorPalette) {
       paddingHorizontal: 14,
       paddingVertical: 12,
       fontSize: 18,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.text,
     },
     androidDialogActions: {
@@ -713,7 +713,7 @@ function makeStyles(C: ColorPalette) {
     },
     androidDialogCancelText: {
       fontSize: 16,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.textSecondary,
     },
     androidDialogConfirm: {
@@ -724,7 +724,7 @@ function makeStyles(C: ColorPalette) {
     },
     androidDialogConfirmText: {
       fontSize: 16,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: getContrastTextColor(C.accent),
     },
   });

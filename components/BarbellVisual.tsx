@@ -1372,7 +1372,7 @@ function makeStyles(C: ColorPalette) {
     errorText: {
       flex: 1,
       fontSize: 14,
-      fontFamily: "Inter_500Medium",
+      fontWeight: "500",
       color: C.error,
     },
     platesButton: {
@@ -1398,7 +1398,7 @@ function makeStyles(C: ColorPalette) {
     platesButtonText: {
       fontSize: 12,
       lineHeight: 14,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.text,
       textTransform: "uppercase",
       letterSpacing: 0.5,
@@ -1412,7 +1412,7 @@ function makeStyles(C: ColorPalette) {
     },
     summaryText: {
       fontSize: 17,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.text,
     },
     summaryTextError: {
@@ -1420,7 +1420,7 @@ function makeStyles(C: ColorPalette) {
     },
     totalMath: {
       fontSize: 17,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.textSecondary,
     },
     divider: {
@@ -1449,7 +1449,7 @@ function makeStyles(C: ColorPalette) {
     infoText: {
       flex: 1,
       fontSize: 15,
-      fontFamily: "Inter_500Medium",
+      fontWeight: "500",
       color: C.textSecondary,
     },
   });
