@@ -555,3 +555,15 @@ export function calculatePR(
     algorithms: active,
   };
 }
+
+const PR_GLOW_REPS_SCALE = 10;
+
+/**
+ * Returns a normalized glow intensity in `[0, 1]` for the number of reps performed.
+ * Starts at `0` for 1 rep and rises asymptotically so changes across common
+ * rep ranges (1–15) feel pronounced while higher rep counts still scale smoothly.
+ */
+export function getPRGlowIntensity(reps: number): number {
+  if (!Number.isFinite(reps) || reps <= 1) return 0;
+  return 1 - Math.exp(-(reps - 1) / PR_GLOW_REPS_SCALE);
+}

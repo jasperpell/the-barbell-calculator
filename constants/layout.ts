@@ -1,6 +1,9 @@
 import { Platform } from "react-native";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 
+/** Gap between the top safe-area inset and the screen header row (title + actions). */
+export const HEADER_TOP_GAP = 8;
+
 /** Extra bottom padding in the Android tab bar to keep taps above the system nav bar. */
 export const ANDROID_TAB_BAR_EXTRA_PADDING = 10;
 
@@ -28,6 +31,17 @@ export function getTabBarFooterPadding(insetsBottom: number): number {
     return insetsBottom + 24;
   }
   return TAB_BAR_HEIGHT + insetsBottom - 20;
+}
+
+/** Bottom padding for scrollable tab screens so content clears the absolute tab bar. */
+export function getTabBarScrollBottomPadding(insetsBottom: number): number {
+  if (Platform.OS === "web") {
+    return TAB_BAR_HEIGHT + 34;
+  }
+  if (isLiquidGlassAvailable()) {
+    return insetsBottom + TAB_BAR_HEIGHT + 28;
+  }
+  return TAB_BAR_HEIGHT + insetsBottom + 24;
 }
 
 

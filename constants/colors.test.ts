@@ -3,6 +3,7 @@ import assert from "node:assert";
 import {
   getContrastTextColor,
   getPlateOutlineColor,
+  hexToRgba,
   isAppearanceMode,
   parseSavedAppearance,
   resolveAppearance,
@@ -39,6 +40,14 @@ test("getContrastTextColor returns #FFFFFF for invalid inputs", () => {
   assert.strictEqual(getContrastTextColor("#FFF"), "#FFFFFF"); // 3-digit hex not supported
   assert.strictEqual(getContrastTextColor("#GGGGGG"), "#FFFFFF"); // Invalid characters
   assert.strictEqual(getContrastTextColor(""), "#FFFFFF");
+});
+
+test("hexToRgba formats valid 6-digit hex colors, clamps alpha, and handles invalid inputs", () => {
+  assert.strictEqual(hexToRgba("#0A84FF", 0.5), "rgba(10, 132, 255, 0.5)");
+  assert.strictEqual(hexToRgba("FF453A", 0), "rgba(255, 69, 58, 0)");
+  assert.strictEqual(hexToRgba("#000000", 1.5), "rgba(0, 0, 0, 1)");
+  assert.strictEqual(hexToRgba("#FFFFFF", -0.2), "rgba(255, 255, 255, 0)");
+  assert.strictEqual(hexToRgba("invalid", 0.5), "rgba(0, 0, 0, 0)");
 });
 
 test("getPlateOutlineColor outlines hard-to-see colors without outlining gray plates", () => {

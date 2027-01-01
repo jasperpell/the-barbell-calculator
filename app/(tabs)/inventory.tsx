@@ -29,7 +29,7 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { ColorPalette } from "@/constants/colors";
-import { getTabBarFooterPadding } from "@/constants/layout";
+import { getTabBarScrollBottomPadding, HEADER_TOP_GAP } from "@/constants/layout";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { CircularMenuButton } from "@/components/CircularMenuButton";
@@ -43,7 +43,11 @@ import {
   InventoryPresetTitleButton,
   createPresetMenuLabel,
 } from "@/components/InventoryPresetMenu";
-import { estimatePlateRowSeparatorMarginLeft, INVENTORY_ROW_INSET, PlateLabel } from "@/components/PlateLabel";
+import {
+  INVENTORY_ROW_INSET,
+  PLATE_ROW_HORIZONTAL_PADDING,
+  PlateLabel,
+} from "@/components/PlateLabel";
 import {
   inventoryRowEntering,
   inventoryRowExiting,
@@ -85,13 +89,6 @@ function PlateRow({
   );
   const exiting = useMemo(() => inventoryRowExiting(presetSwitching), [presetSwitching]);
   const shouldShowTrash = editable && quantity <= 2;
-  const [separatorMarginLeft, setSeparatorMarginLeft] = useState(() =>
-    estimatePlateRowSeparatorMarginLeft(quantity),
-  );
-
-  useEffect(() => {
-    setSeparatorMarginLeft(estimatePlateRowSeparatorMarginLeft(quantity));
-  }, [quantity]);
 
   const decrement = () => {
     if (!editable) return;
@@ -112,7 +109,6 @@ function PlateRow({
           color={color}
           quantity={quantity}
           rowInset={INVENTORY_ROW_INSET}
-          onSeparatorMarginLeft={setSeparatorMarginLeft}
         >
           <Text style={styles.plateWeight}>{weight}</Text>
           <Text style={styles.plateUnit}>{unit}</Text>
@@ -154,7 +150,7 @@ function PlateRow({
 
           {Platform.OS !== "web" ? (
             <View accessibilityLabel={quantity === 1 ? t("platesCountOne") : t("platesCount", { count: quantity })}>
-              <AnimatedNumber value={quantity} size={17} />
+              <AnimatedNumber value={quantity} size={17} style={styles.qValueNative} />
             </View>
           ) : (
             <Text style={styles.qValue} accessibilityLabel={quantity === 1 ? t("platesCountOne") : t("platesCount", { count: quantity })}>{quantity}</Text>
@@ -179,7 +175,7 @@ function PlateRow({
           />
         </View>
       </View>
-      {!isLast && <View style={[styles.separator, { marginLeft: separatorMarginLeft }]} />}
+      {!isLast && <View style={styles.separator} />}
     </Animated.View>
   );
 }
@@ -492,7 +488,7 @@ function InventoryContent() {
   const [showPresetPicker, setShowPresetPicker] = useState(false);
   const [showCreatePresetModal, setShowCreatePresetModal] = useState(false);
   const topPad = Platform.OS === "web" ? 67 : insets.top;
-  const [headerHeight, setHeaderHeight] = useState(topPad + 20 + 66);
+  const [headerHeight, setHeaderHeight] = useState(topPad + HEADER_TOP_GAP + 64);
   const reduceTransparency = useReduceTransparency();
 
   // True briefly after the active preset changes so rows use the short uniform fade
@@ -629,11 +625,10 @@ function InventoryContent() {
     });
   };
 
-  const bottomPad =
-    Platform.OS === "web" ? 84 + 34 : Platform.OS === "android" ? getTabBarFooterPadding(insets.bottom) : 90;
+  const bottomPad = getTabBarScrollBottomPadding(insets.bottom);
 
   const totalPlates = inventory.reduce((acc, p) => acc + p.quantity, 0);
-  const edgeFadeHeight = headerHeight + 28;
+  const edgeFadeHeight = headerHeight + 16;
   const useProgressiveBlur = Platform.OS === "ios" && !reduceTransparency;
 
   return (
@@ -755,7 +750,7 @@ function InventoryContent() {
       </View>
 
       <View
-        style={[styles.header, { paddingTop: topPad + 20 }]}
+        style={[styles.header, { paddingTop: topPad + HEADER_TOP_GAP }]}
         onLayout={(e) => {
           const next = Math.ceil(e.nativeEvent.layout.height);
           setHeaderHeight((prev) => (Math.abs(prev - next) <= 1 ? prev : next));
@@ -917,7 +912,7 @@ function makeStyles(C: ColorPalette) {
       left: 0,
       right: 0,
       paddingHorizontal: 20,
-      gap: 2,
+      gap: 4,
       zIndex: 2,
     },
     headerRow: {
@@ -971,11 +966,12 @@ function makeStyles(C: ColorPalette) {
     separator: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: C.border,
+      marginHorizontal: PLATE_ROW_HORIZONTAL_PADDING,
     },
     plateRow: {
       flexDirection: "row",
       alignItems: "center",
-      paddingHorizontal: 16,
+      paddingHorizontal: PLATE_ROW_HORIZONTAL_PADDING,
       paddingVertical: 13,
       gap: 12,
     },
@@ -993,6 +989,9 @@ function makeStyles(C: ColorPalette) {
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
+    },
+    qValueNative: {
+      minWidth: 28,
     },
     qValue: {
       fontSize: 17,
@@ -1033,12 +1032,13 @@ function makeStyles(C: ColorPalette) {
       color: C.textSecondary,
       textAlign: "center",
       paddingHorizontal: 24,
+      lineHeight: 20,
     },
     footnote: {
       fontSize: 13,
       fontFamily: "Inter_400Regular",
       color: C.textSecondary,
-      paddingHorizontal: 4,
+      paddingHorizontal: PLATE_ROW_HORIZONTAL_PADDING,
       lineHeight: 18,
     },
     modalOverlay: {
@@ -1049,6 +1049,7 @@ function makeStyles(C: ColorPalette) {
     },
     androidDialog: {
       width: "80%",
+      maxWidth: 400,
       backgroundColor: C.card,
       borderRadius: 14,
       padding: 20,
@@ -1074,7 +1075,7 @@ function makeStyles(C: ColorPalette) {
     androidDialogActions: {
       flexDirection: "row",
       justifyContent: "flex-end",
-      gap: 8,
+      gap: 12,
     },
     androidDialogCancel: {
       minHeight: 44,
@@ -1117,6 +1118,8 @@ function makeStyles(C: ColorPalette) {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
+      gap: 12,
+      minHeight: 44,
       paddingVertical: 12,
       paddingHorizontal: 4,
     },
@@ -1135,6 +1138,7 @@ function makeStyles(C: ColorPalette) {
       alignItems: "center",
       gap: 8,
       minHeight: 44,
+      paddingHorizontal: 4,
     },
     createPresetText: {
       fontSize: 16,

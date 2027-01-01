@@ -22,6 +22,7 @@ import * as Haptics from "expo-haptics";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
+import { HEADER_TOP_GAP } from "@/constants/layout";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { SettingsButton } from "@/components/SettingsButton";
@@ -361,7 +362,7 @@ export default function CalculatorScreen() {
         style={StyleSheet.absoluteFill}
       />
 
-      <View style={[styles.content, { paddingTop: topPad + 20 }]}>
+      <View style={[styles.content, { paddingTop: topPad + HEADER_TOP_GAP }]}>
         <View style={styles.headerRow}>
           <Text style={styles.heading}>{t("tabBarbell")}</Text>
           <SettingsButton beforeOpen={cancelPendingReview} />

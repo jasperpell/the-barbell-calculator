@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, useEffect } from "react";
 import {
   View,
   Text,
@@ -14,16 +14,37 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
 import { GlassContainer, isLiquidGlassAvailable } from "expo-glass-effect";
+import { Host } from "@expo/ui";
+import { RoundedRectangle } from "@expo/ui/swift-ui";
+import {
+  Animation,
+  animation,
+  blur,
+  foregroundStyle,
+  frame,
+} from "@expo/ui/swift-ui/modifiers";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 
-import { ColorPalette, getContrastTextColor } from "@/constants/colors";
+import { ColorPalette, getContrastTextColor, hexToRgba } from "@/constants/colors";
+import { HEADER_TOP_GAP } from "@/constants/layout";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { SettingsButton } from "@/components/SettingsButton";
-import { calculatePR, getPRAlgorithmValue, PR_ALGORITHM_LABELS, PR_ALGORITHMS } from "@/lib/calculator";
+import {
+  calculatePR,
+  getPRAlgorithmValue,
+  getPRGlowIntensity,
+  PR_ALGORITHM_LABELS,
+  PR_ALGORITHMS,
+} from "@/lib/calculator";
 import { promptTextInput } from "@/lib/native-prompt";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
 import { ScreenFooter } from "@/components/ScreenFooter";
@@ -38,6 +59,26 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
 const MIN_REPS = 1;
 const MAX_REPS = 36;
 const MIN_WEIGHT = 0.5;
+const GLOW_MIN_SCALE = 0.65;
+const GLOW_SCALE_RANGE = 0.6;
+const GLOW_MIN_OPACITY = 0.5;
+const GLOW_OPACITY_RANGE = 0.5;
+const GLOW_BASE_HEIGHT = 76;
+const GLOW_CORNER_RADIUS = 32;
+const GLOW_BLUR_RADIUS = 64;
+const GLOW_SPRING = { damping: 20, stiffness: 120, mass: 1 };
+const SUPPORTS_FILTER_BLUR =
+  Platform.OS === "web" ||
+  (Platform.OS === "android" && typeof Platform.Version === "number" && Platform.Version >= 31);
+
+/** Estimates a stretched glow width matching the 96pt rounded bold 1RM digits. */
+function getPRGlowWidth(formattedValue: string): number {
+  let width = 0;
+  for (const ch of formattedValue) {
+    width += ch === "," || ch === "." ? 26 : 58;
+  }
+  return Math.max(160, width + 72);
+}
 
 function WeightInputModalWeb({
   unit,
@@ -158,6 +199,42 @@ export default function PRScreen() {
     return PR_ALGORITHMS.filter((a) => prAlgorithms.includes(a));
   }, [prAlgorithms]);
 
+  const glowColor = useMemo(() => {
+    const base = C.isDark ? C.accentLight : C.accent;
+    return hexToRgba(base, C.isDark ? 0.58 : 0.34);
+  }, [C.accent, C.accentLight, C.isDark]);
+
+  const glowFallbackGradient = useMemo(() => {
+    const coreColor = C.isDark ? C.accentLight : C.accent;
+    const core = hexToRgba(coreColor, C.isDark ? 0.34 : 0.2);
+    const mid = hexToRgba(C.accent, C.isDark ? 0.18 : 0.11);
+    const outer = hexToRgba(C.accent, C.isDark ? 0.05 : 0.03);
+    const edge = hexToRgba(C.accent, 0);
+    return `radial-gradient(ellipse closest-side at 50% 50%, ${core} 0%, ${mid} 38%, ${outer} 68%, ${edge} 100%)`;
+  }, [C.accent, C.accentLight, C.isDark]);
+
+  const formattedPR = prResult ? prResult.oneRepMax.toLocaleString("en-US") : "";
+  const glowWidth = formattedPR ? getPRGlowWidth(formattedPR) : 140;
+
+  const targetIntensity = prResult ? getPRGlowIntensity(prReps) : 0;
+  const targetOpacity = prResult ? GLOW_MIN_OPACITY + GLOW_OPACITY_RANGE * targetIntensity : 0;
+
+  const glowIntensity = useSharedValue(targetIntensity);
+  const glowOpacity = useSharedValue(targetOpacity);
+
+  useEffect(() => {
+    glowIntensity.value = withSpring(targetIntensity, GLOW_SPRING);
+    glowOpacity.value = withSpring(targetOpacity, GLOW_SPRING);
+  }, [glowIntensity, glowOpacity, targetIntensity, targetOpacity]);
+
+  const glowAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: glowOpacity.value,
+    transform: [
+      { translateY: 10 },
+      { scale: GLOW_MIN_SCALE + GLOW_SCALE_RANGE * glowIntensity.value },
+    ],
+  }));
+
   return (
     <View style={styles.root}>
       <LinearGradient
@@ -165,7 +242,7 @@ export default function PRScreen() {
         style={StyleSheet.absoluteFill}
       />
 
-      <View style={[styles.content, { paddingTop: topPad + 20 }]}>
+      <View style={[styles.content, { paddingTop: topPad + HEADER_TOP_GAP }]}>
         <View>
           <View style={styles.headerRow}>
             <Text style={styles.screenTitle}>{t("tabPR")}</Text>
@@ -176,6 +253,44 @@ export default function PRScreen() {
         </View>
 
         <View style={styles.centerContainer}>
+          <Animated.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, styles.resultGlowWrap, glowAnimatedStyle]}
+          >
+            {Platform.OS === "ios" ? (
+              <Host style={StyleSheet.absoluteFill} ignoreSafeArea="all" pointerEvents="none">
+                <RoundedRectangle
+                  cornerRadius={GLOW_CORNER_RADIUS}
+                  modifiers={[
+                    foregroundStyle(glowColor),
+                    frame({ width: glowWidth, height: GLOW_BASE_HEIGHT }),
+                    animation(Animation.spring(), glowWidth),
+                    blur(GLOW_BLUR_RADIUS),
+                    frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "center" }),
+                  ]}
+                />
+              </Host>
+            ) : SUPPORTS_FILTER_BLUR ? (
+              <View style={[StyleSheet.absoluteFill, styles.resultGlowBlurWrap]}>
+                <View
+                  style={{
+                    width: glowWidth,
+                    height: GLOW_BASE_HEIGHT,
+                    borderRadius: GLOW_CORNER_RADIUS,
+                    backgroundColor: glowColor,
+                  }}
+                />
+              </View>
+            ) : (
+              <View
+                style={{
+                  width: glowWidth + 120,
+                  height: GLOW_BASE_HEIGHT + 96,
+                  backgroundImage: glowFallbackGradient,
+                }}
+              />
+            )}
+          </Animated.View>
           <View style={styles.resultContent}>
             <Text style={styles.resultLabel}>{t("estimated1RM")}</Text>
             {prResult ? (
@@ -388,6 +503,15 @@ function makeStyles(C: ColorPalette) {
       justifyContent: "center",
       alignItems: "center",
       position: "relative",
+    },
+    resultGlowWrap: {
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    resultGlowBlurWrap: {
+      alignItems: "center",
+      justifyContent: "center",
+      filter: [{ blur: GLOW_BLUR_RADIUS }],
     },
     resultContent: {
       alignItems: "center",

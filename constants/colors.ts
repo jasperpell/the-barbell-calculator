@@ -166,6 +166,14 @@ function hexToRgbComponents(hex: string): { r: number; g: number; b: number } | 
   return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
 }
 
+/** Formats a 6-digit hex color as an `rgba(...)` string with the given alpha (0–1). */
+export function hexToRgba(hex: string, alpha: number): string {
+  const c = hexToRgbComponents(hex);
+  if (!c) return "rgba(0, 0, 0, 0)";
+  const clampedAlpha = Math.min(1, Math.max(0, alpha));
+  return `rgba(${c.r}, ${c.g}, ${c.b}, ${clampedAlpha})`;
+}
+
 function relativeLuminance(c: { r: number; g: number; b: number }): number {
   const [r, g, b] = [c.r, c.g, c.b].map((channel) => {
     const v = channel / 255;
