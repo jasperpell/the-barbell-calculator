@@ -121,10 +121,10 @@ function PlateRow({
             ioniconName={shouldShowTrash ? "trash-outline" : "remove"}
             variant="glass"
             size={28}
-            iconSize={shouldShowTrash ? 12 : 13}
-            ioniconSize={16}
+            iconSize={shouldShowTrash ? 10 : 11}
+            ioniconSize={14}
             iconWeight={shouldShowTrash ? "medium" : "semibold"}
-            iconColor={shouldShowTrash ? C.textTertiary : C.text}
+            iconColor={C.text}
             disabled={!editable}
             hitSlop={8}
             onPress={() => {
@@ -162,8 +162,8 @@ function PlateRow({
             ioniconName="add"
             variant="glass"
             size={28}
-            iconSize={13}
-            ioniconSize={16}
+            iconSize={11}
+            ioniconSize={14}
             iconWeight="semibold"
             iconColor={C.accent}
             disabled={!editable}
