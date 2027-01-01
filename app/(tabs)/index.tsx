@@ -362,11 +362,9 @@ export default function CalculatorScreen() {
       />
 
       <View style={[styles.content, { paddingTop: topPad + 20 }]}>
-        <View>
-          <View style={styles.headerRow}>
-            <Text style={styles.heading}>{t("tabBarbell")}</Text>
-            <SettingsButton beforeOpen={cancelPendingReview} />
-          </View>
+        <View style={styles.headerRow}>
+          <Text style={styles.heading}>{t("tabBarbell")}</Text>
+          <SettingsButton beforeOpen={cancelPendingReview} />
         </View>
 
         <View style={styles.barbellContainer}>
@@ -580,6 +578,7 @@ function makeStyles(C: ColorPalette) {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
+      zIndex: 1,
     },
     barbellContainer: {
       flex: 1,
