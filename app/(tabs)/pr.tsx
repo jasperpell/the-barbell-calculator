@@ -13,9 +13,10 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
+import { GlassContainer, isLiquidGlassAvailable } from "expo-glass-effect";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { AdjustButton } from "@/components/AdjustButton";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 
 import { ColorPalette, getContrastTextColor } from "@/constants/colors";
@@ -26,6 +27,7 @@ import { calculatePR, getPRAlgorithmValue, PR_ALGORITHM_LABELS, PR_ALGORITHMS } 
 import { promptTextInput } from "@/lib/native-prompt";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
 import { ScreenFooter } from "@/components/ScreenFooter";
+import { GlassSurface } from "@/components/GlassSurface";
 
 // Enable LayoutAnimation on Android
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -195,78 +197,151 @@ export default function PRScreen() {
 
       {/* Bottom input footer — mirrors the barbell screen's targetFooter */}
       <ScreenFooter
-        style={styles.inputFooter}
+        style={[
+          styles.inputFooter,
+          isLiquidGlassAvailable() && styles.inputFooterFloating,
+        ]}
         background={
-          <>
-            {Platform.OS === "ios" && (
-              <BlurView intensity={80} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-            )}
-            {C.isDark && <View style={[StyleSheet.absoluteFill, styles.footerOverlay]} />}
-            <View style={styles.footerBorderTop} />
-          </>
+          isLiquidGlassAvailable() ? undefined : (
+            <>
+              {Platform.OS === "ios" && (
+                <BlurView intensity={80} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+              )}
+              {C.isDark && <View style={[StyleSheet.absoluteFill, styles.footerOverlay]} />}
+              <View style={styles.footerBorderTop} />
+            </>
+          )
         }
       >
 
         {/* Weight Lifted row */}
         <Text style={styles.footerLabel}>Weight Lifted</Text>
-        <Pressable
-          style={styles.bigInputWrap}
-          onPress={handleWeightPress}
-          accessibilityRole="button"
-          accessibilityLabel="Lift weight input"
-          accessibilityHint="Tap to enter weight"
-          accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : "not set" }}
+        <GlassSurface
+          borderRadius={16}
+          isInteractive
+          blurIntensity={40}
+          fallbackOverlayColor={C.glassBg}
+          fallbackBorderColor={C.glassBorder}
+          style={styles.bigInputSurface}
         >
-          {Platform.OS === "ios" && (
-            <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-          )}
-          <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay]} />
-          <AnimatedNumber
-            value={targetInput || "0"}
-            size={44}
-          />
-          <View style={styles.bigInputUnitWrap} pointerEvents="none">
-            <Text style={styles.bigInputUnit}>{unit}</Text>
-          </View>
-        </Pressable>
+          <Pressable
+            style={styles.bigInputWrap}
+            onPress={handleWeightPress}
+            accessibilityRole="button"
+            accessibilityLabel="Lift weight input"
+            accessibilityHint="Tap to enter weight"
+            accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : "not set" }}
+          >
+            <AnimatedNumber
+              value={targetInput || "0"}
+              size={44}
+            />
+            <View style={styles.bigInputUnitWrap} pointerEvents="none">
+              <Text style={styles.bigInputUnit}>{unit}</Text>
+            </View>
+          </Pressable>
+        </GlassSurface>
 
         {/* Reps row */}
         <Text style={styles.footerLabel}>Reps Performed</Text>
-        <View style={styles.repsRow}>
-          <AdjustButton
-            systemImage="minus"
-            ioniconName="remove"
-            title="1"
-            variant="accentDim"
-            disabled={prReps <= MIN_REPS}
-            onPress={() => adjustReps(-1)}
-            accessibilityLabel="Decrease reps"
-            accessibilityHint={
-              prReps <= MIN_REPS ? "Minimum reps reached" : "Decreases reps performed by 1"
-            }
-          />
+        {(() => {
+          const useGlass = isLiquidGlassAvailable();
+          const minusDisabled = prReps <= MIN_REPS;
+          const plusDisabled = prReps >= MAX_REPS;
+          const repsControls = (
+            <>
+              <GlassSurface
+                borderRadius={16}
+                isInteractive={!minusDisabled}
+                blurIntensity={40}
+                fallbackBackgroundColor={C.accentDim}
+                fallbackOverlayColor={C.glassBg}
+                style={styles.adjBtnSurface}
+              >
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.adjBtn,
+                    !useGlass && pressed && styles.adjBtnPressed,
+                  ]}
+                  onPress={() => adjustReps(-1)}
+                  disabled={minusDisabled}
+                  accessibilityRole="button"
+                  accessibilityLabel="Decrease reps"
+                >
+                  <Ionicons
+                    name="remove"
+                    size={22}
+                    color={minusDisabled ? C.textTertiary : useGlass ? C.text : C.accent}
+                  />
+                  <Text
+                    style={[
+                      styles.adjBtnLabelMinus,
+                      useGlass && styles.adjBtnLabelNeutral,
+                      minusDisabled && { color: C.textTertiary },
+                    ]}
+                  >
+                    1
+                  </Text>
+                </Pressable>
+              </GlassSurface>
 
-          <View style={styles.repsDisplay}>
-            {Platform.OS === "ios" && (
-              <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-            )}
-            <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay]} />
-            <AnimatedNumber value={prReps} size={44} />
-          </View>
+              <GlassSurface
+                borderRadius={16}
+                isInteractive={false}
+                blurIntensity={40}
+                fallbackOverlayColor={C.glassBg}
+                fallbackBorderColor={C.glassBorder}
+                style={styles.repsDisplaySurface}
+              >
+                <View style={styles.repsDisplay}>
+                  <AnimatedNumber value={prReps} size={44} />
+                </View>
+              </GlassSurface>
 
-          <AdjustButton
-            systemImage="plus"
-            ioniconName="add"
-            title="1"
-            variant="accent"
-            disabled={prReps >= MAX_REPS}
-            onPress={() => adjustReps(1)}
-            accessibilityLabel="Increase reps"
-            accessibilityHint={
-              prReps >= MAX_REPS ? "Maximum reps reached" : "Increases reps performed by 1"
-            }
-          />
-        </View>
+              <GlassSurface
+                borderRadius={16}
+                isInteractive={!plusDisabled}
+                tintColor={plusDisabled ? undefined : C.accent}
+                fallbackBackgroundColor={plusDisabled ? C.glassBg : C.accent}
+                style={styles.adjBtnSurface}
+              >
+                <Pressable
+                  style={({ pressed }) => [
+                    styles.adjBtn,
+                    !useGlass && pressed && styles.adjBtnPressed,
+                  ]}
+                  onPress={() => adjustReps(1)}
+                  disabled={plusDisabled}
+                  accessibilityRole="button"
+                  accessibilityLabel="Increase reps"
+                >
+                  <Ionicons
+                    name="add"
+                    size={22}
+                    color={plusDisabled ? C.textTertiary : getContrastTextColor(C.accent)}
+                  />
+                  <Text
+                    style={[
+                      styles.adjBtnLabel,
+                      plusDisabled && { color: C.textTertiary },
+                    ]}
+                  >
+                    1
+                  </Text>
+                </Pressable>
+              </GlassSurface>
+            </>
+          );
+
+          if (useGlass) {
+            return (
+              <GlassContainer spacing={6} style={styles.repsRow}>
+                {repsControls}
+              </GlassContainer>
+            );
+          }
+          return <View style={styles.repsRow}>{repsControls}</View>;
+        })()}
       </ScreenFooter>
 
       {showWeightModal && (
@@ -372,6 +447,11 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
       backgroundColor: Platform.OS === "ios" || C.isDark ? "transparent" : C.background,
     },
+    inputFooterFloating: {
+      paddingTop: 4,
+      overflow: "visible",
+      backgroundColor: "transparent",
+    },
     footerOverlay: {
       backgroundColor: "rgba(0, 0, 0, 0.4)",
     },
@@ -390,20 +470,14 @@ function makeStyles(C: ColorPalette) {
       textAlign: "center",
     },
     // Weight input (same as barbell bigInputWrap)
+    bigInputSurface: {
+      height: 72,
+    },
     bigInputWrap: {
-      borderRadius: 14,
       height: 72,
       paddingHorizontal: 18,
       justifyContent: "center",
       alignItems: "center",
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
-    },
-    glassCardOverlay: {
-      backgroundColor: C.glassBg,
-      borderRadius: 14,
     },
     bigInput: {
       fontSize: 44,
@@ -435,17 +509,43 @@ function makeStyles(C: ColorPalette) {
       alignItems: "stretch",
       gap: 10,
     },
+    adjBtnSurface: {
+      width: 72,
+      height: 72,
+    },
+    adjBtn: {
+      width: 72,
+      height: 72,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 3,
+    },
+    adjBtnPressed: {
+      opacity: 0.6,
+    },
+    adjBtnLabel: {
+      fontSize: 12,
+      fontFamily: "Inter_600SemiBold",
+      color: getContrastTextColor(C.accent),
+    },
+    adjBtnLabelMinus: {
+      fontSize: 12,
+      fontFamily: "Inter_600SemiBold",
+      color: C.accent,
+    },
+    adjBtnLabelNeutral: {
+      color: C.text,
+    },
+    repsDisplaySurface: {
+      flex: 1,
+      height: 72,
+    },
     repsDisplay: {
       flex: 1,
-      borderRadius: 14,
       height: 72,
       paddingHorizontal: 18,
       justifyContent: "center",
       alignItems: "center",
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
     },
     // Web modal
     modalOverlay: {

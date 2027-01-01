@@ -12,15 +12,16 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
+import { GlassContainer, isLiquidGlassAvailable } from "expo-glass-effect";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useFocusEffect } from "expo-router";
 import Constants from "expo-constants";
 import * as StoreReview from "expo-store-review";
+import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { AdjustButton } from "@/components/AdjustButton";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
 
-import { ColorPalette } from "@/constants/colors";
+import { ColorPalette, getContrastTextColor } from "@/constants/colors";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
 import { SettingsButton } from "@/components/SettingsButton";
@@ -33,6 +34,7 @@ import {
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { PlateSelectorModal } from "@/components/PlateSelectorModal";
 import { ScreenFooter } from "@/components/ScreenFooter";
+import { GlassSurface } from "@/components/GlassSurface";
 import { promptTextInput } from "@/lib/native-prompt";
 import { shouldRequestReview } from "@/lib/review-prompt";
 
@@ -388,99 +390,154 @@ export default function CalculatorScreen() {
       </View>
 
       <ScreenFooter
-        style={styles.targetFooter}
+        style={[
+          styles.targetFooter,
+          isLiquidGlassAvailable() && styles.targetFooterFloating,
+        ]}
         background={
-          <>
-            {Platform.OS === "ios" && (
-              <BlurView
-                intensity={80}
-                tint={C.blurTintUltraThin}
-                style={StyleSheet.absoluteFill}
-              />
-            )}
-            {C.isDark && <View style={[StyleSheet.absoluteFill, styles.footerOverlay]} />}
-            <View style={styles.footerBorderTop} />
-          </>
+          isLiquidGlassAvailable() ? undefined : (
+            <>
+              {Platform.OS === "ios" && (
+                <BlurView
+                  intensity={80}
+                  tint={C.blurTintUltraThin}
+                  style={StyleSheet.absoluteFill}
+                />
+              )}
+              {C.isDark && <View style={[StyleSheet.absoluteFill, styles.footerOverlay]} />}
+              <View style={styles.footerBorderTop} />
+            </>
+          )
         }
       >
         <Text style={styles.targetFooterLabel}>Weight</Text>
-        <View style={styles.targetInputRow}>
-          {selectedIncrement !== null && (
-            <AdjustButton
-              systemImage="minus"
-              ioniconName="remove"
-              title={String(selectedIncrement * 2)}
-              variant="accentDim"
-              onPress={() => adjust(-1)}
-              accessibilityLabel={`Decrease weight by ${selectedIncrement * 2} ${unit}`}
-              accessibilityHint="Reduces the target weight"
-            />
-          )}
-          <Pressable
-            style={styles.bigInputWrap}
-            onPress={handleTargetWeightPress}
-            accessibilityRole="button"
-            accessibilityLabel="Weight"
-            accessibilityHint="Tap to enter target weight"
-            accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : "not set" }}
-          >
-            {Platform.OS === "ios" && (
-              <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-            )}
-            <View style={[StyleSheet.absoluteFill, styles.glassCardOverlay, { borderRadius: 14 }]} />
-            {/* Mirror the unit's actual width so the number stays centered in the field. */}
-            <Text
-              aria-hidden
-              style={[styles.bigInputUnit, { opacity: 0 }]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            >
-              {unit}
-            </Text>
-            {Platform.OS === "web" ? (
-              <TextInput
-                ref={inputRef}
-                onLayout={({ nativeEvent }) => setWebInputWidth(nativeEvent.layout.width)}
-                style={[styles.bigInput, { fontSize: webFontSize, paddingHorizontal: 0 }]}
-                value={targetInput}
-                onChangeText={handleInputChange}
-                keyboardType="number-pad"
-                placeholder="0"
-                placeholderTextColor={C.textTertiary}
-                returnKeyType="done"
-                onSubmitEditing={handleTargetInputSubmit}
-                selectTextOnFocus
-              />
-            ) : (
-              targetInput ? (
-                <AnimatedNumber
-                  value={targetInput}
-                  size={44}
-                  style={styles.targetNumber}
-                  adjustsFontSizeToFit
-                />
-              ) : (
-                <Text style={[styles.bigInput, styles.bigInputPlaceholder]} numberOfLines={1} adjustsFontSizeToFit>
-                  0
-                </Text>
-              )
-            )}
-            <Text style={styles.bigInputUnit} numberOfLines={1} adjustsFontSizeToFit>
-              {unit}
-            </Text>
-          </Pressable>
-          {selectedIncrement !== null && (
-            <AdjustButton
-              systemImage="plus"
-              ioniconName="add"
-              title={String(selectedIncrement * 2)}
-              variant="accent"
-              onPress={() => adjust(1)}
-              accessibilityLabel={`Increase weight by ${selectedIncrement * 2} ${unit}`}
-              accessibilityHint="Increases the target weight"
-            />
-          )}
-        </View>
+        {(() => {
+          const useGlass = isLiquidGlassAvailable();
+          const rowControls = (
+            <>
+              {selectedIncrement !== null && (
+                <GlassSurface
+                  borderRadius={16}
+                  isInteractive
+                  blurIntensity={40}
+                  fallbackBackgroundColor={C.accentDim}
+                  fallbackOverlayColor={C.glassBg}
+                  style={styles.adjBtnSurface}
+                >
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.adjBtn,
+                      !useGlass && pressed && styles.adjBtnPressed,
+                    ]}
+                    onPress={() => adjust(-1)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Decrease weight by ${selectedIncrement * 2} ${unit}`}
+                    accessibilityHint="Reduces the target weight"
+                  >
+                    <Ionicons
+                      name="remove"
+                      size={22}
+                      color={useGlass ? C.text : C.accent}
+                    />
+                    <Text style={[styles.adjBtnLabelMinus, useGlass && styles.adjBtnLabelNeutral]}>
+                      {selectedIncrement * 2}
+                    </Text>
+                  </Pressable>
+                </GlassSurface>
+              )}
+              <GlassSurface
+                borderRadius={16}
+                isInteractive
+                blurIntensity={40}
+                fallbackOverlayColor={C.glassBg}
+                fallbackBorderColor={C.glassBorder}
+                style={styles.bigInputSurface}
+              >
+                <Pressable
+                  style={styles.bigInputWrap}
+                  onPress={handleTargetWeightPress}
+                  accessibilityRole="button"
+                  accessibilityLabel="Weight"
+                  accessibilityHint="Tap to enter target weight"
+                  accessibilityValue={{ text: targetInput ? `${targetInput} ${unit}` : "not set" }}
+                >
+                  {/* Mirror the unit's actual width so the number stays centered in the field. */}
+                  <Text
+                    aria-hidden
+                    style={[styles.bigInputUnit, { opacity: 0 }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {unit}
+                  </Text>
+                  {Platform.OS === "web" ? (
+                    <TextInput
+                      ref={inputRef}
+                      onLayout={({ nativeEvent }) => setWebInputWidth(nativeEvent.layout.width)}
+                      style={[styles.bigInput, { fontSize: webFontSize, paddingHorizontal: 0 }]}
+                      value={targetInput}
+                      onChangeText={handleInputChange}
+                      keyboardType="number-pad"
+                      placeholder="0"
+                      placeholderTextColor={C.textTertiary}
+                      returnKeyType="done"
+                      onSubmitEditing={handleTargetInputSubmit}
+                      selectTextOnFocus
+                    />
+                  ) : (
+                    targetInput ? (
+                      <AnimatedNumber
+                        value={targetInput}
+                        size={44}
+                        style={styles.targetNumber}
+                        adjustsFontSizeToFit
+                      />
+                    ) : (
+                      <Text style={[styles.bigInput, styles.bigInputPlaceholder]} numberOfLines={1} adjustsFontSizeToFit>
+                        0
+                      </Text>
+                    )
+                  )}
+                  <Text style={styles.bigInputUnit} numberOfLines={1} adjustsFontSizeToFit>
+                    {unit}
+                  </Text>
+                </Pressable>
+              </GlassSurface>
+              {selectedIncrement !== null && (
+                <GlassSurface
+                  borderRadius={16}
+                  isInteractive
+                  tintColor={C.accent}
+                  fallbackBackgroundColor={C.accent}
+                  style={styles.adjBtnSurface}
+                >
+                  <Pressable
+                    style={({ pressed }) => [
+                      styles.adjBtn,
+                      !useGlass && pressed && styles.adjBtnPressed,
+                    ]}
+                    onPress={() => adjust(1)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Increase weight by ${selectedIncrement * 2} ${unit}`}
+                    accessibilityHint="Increases the target weight"
+                  >
+                    <Ionicons name="add" size={22} color={getContrastTextColor(C.accent)} />
+                    <Text style={styles.adjBtnLabel}>{selectedIncrement * 2}</Text>
+                  </Pressable>
+                </GlassSurface>
+              )}
+            </>
+          );
+
+          if (useGlass) {
+            return (
+              <GlassContainer spacing={6} style={styles.targetInputRow}>
+                {rowControls}
+              </GlassContainer>
+            );
+          }
+          return <View style={styles.targetInputRow}>{rowControls}</View>;
+        })()}
       </ScreenFooter>
 
       <PlateSelectorModal
@@ -536,6 +593,12 @@ function makeStyles(C: ColorPalette) {
       overflow: "hidden",
       backgroundColor: Platform.OS === "ios" || C.isDark ? "transparent" : C.background,
     },
+    targetFooterFloating: {
+      elevation: 0,
+      paddingTop: 4,
+      overflow: "visible",
+      backgroundColor: "transparent",
+    },
     footerOverlay: {
       backgroundColor: C.isDark ? "rgba(0, 0, 0, 0.4)" : "rgba(255, 255, 255, 0.4)",
     },
@@ -558,18 +621,17 @@ function makeStyles(C: ColorPalette) {
       alignItems: "stretch",
       gap: 10,
     },
+    bigInputSurface: {
+      flex: 1,
+      height: 72,
+    },
     bigInputWrap: {
       flex: 1,
-      borderRadius: 14,
       height: 72,
       paddingHorizontal: 18,
       flexDirection: "row",
       gap: 4,
       alignItems: "center",
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
     },
     targetNumber: {
       flex: 1,
@@ -595,6 +657,33 @@ function makeStyles(C: ColorPalette) {
       fontSize: 22,
       fontFamily: "Inter_600SemiBold",
       color: C.textSecondary,
+    },
+    adjBtnSurface: {
+      width: 72,
+      height: 72,
+    },
+    adjBtn: {
+      width: 72,
+      height: 72,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 3,
+    },
+    adjBtnPressed: {
+      opacity: 0.6,
+    },
+    adjBtnLabel: {
+      fontSize: 12,
+      fontFamily: "Inter_600SemiBold",
+      color: getContrastTextColor(C.accent),
+    },
+    adjBtnLabelMinus: {
+      fontSize: 12,
+      fontFamily: "Inter_600SemiBold",
+      color: C.accent,
+    },
+    adjBtnLabelNeutral: {
+      color: C.text,
     },
   });
 }

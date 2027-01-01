@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { View, StyleSheet, Text, Pressable, Platform } from "react-native";
-import { BlurView } from "expo-blur";
+import { GlassContainer, isLiquidGlassAvailable } from "expo-glass-effect";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -13,6 +13,7 @@ import Animated, {
   LinearTransition,
 } from "react-native-reanimated";
 import { AnimatedNumber } from "@/components/AnimatedNumber";
+import { GlassSurface } from "@/components/GlassSurface";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { PlateResult } from "@/lib/calculator";
@@ -966,74 +967,116 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                 {(onAddPlatePress || onClearPlatePress) && (
                   <Animated.View
                     layout={isFocused ? clearButtonLayoutTransition : undefined}
-                    style={staticStyles.platesButtonRow}
+                    style={staticStyles.platesButtonRowWrap}
                   >
-                    {onAddPlatePress && (
-                      <Pressable
-                        style={({ pressed }) => [
-                          styles.platesButton,
-                          staticStyles.platesButtonAnchor,
-                          pressed && canAddPlate && styles.platesButtonPressed,
-                          !canAddPlate && styles.platesButtonDisabled,
-                        ]}
-                        onPress={() => {
-                          Haptics.selectionAsync();
-                          onAddPlatePress();
-                        }}
-                        disabled={!canAddPlate}
-                        onLayout={(e) => {
-                          const { width, height } = e.nativeEvent.layout;
-                          if (Math.abs(height - measuredLabelHeight) > 1) setMeasuredLabelHeight(height);
-                          if (Math.abs(width - platesButtonWidth) > 1) setPlatesButtonWidth(width);
-                        }}
-                        accessibilityRole="button"
-                        accessibilityLabel="Add plate"
-                        accessibilityHint="Open the list of available unused plates"
-                        accessibilityState={{ disabled: !canAddPlate }}
-                      >
-                        {Platform.OS === "ios" && (
-                          <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-                        )}
-                        <View style={[StyleSheet.absoluteFill, styles.platesButtonOverlay]} />
-                        <Text style={styles.platesButtonText}>Plates</Text>
-                        <Ionicons name="add" size={14} color={C.text} />
-                      </Pressable>
-                    )}
-                    {onClearPlatePress && hasAnyPlates && (
-                      <Animated.View
-                        entering={clearEntering}
-                        exiting={clearExiting}
-                        style={[
-                          staticStyles.clearButtonWrap,
-                          {
-                            left: onAddPlatePress
-                              ? platesButtonWidth + PLATES_BUTTON_ROW_GAP
-                              : 0,
-                          },
-                        ]}
-                      >
-                        <Pressable
-                          style={({ pressed }) => [
-                            styles.platesButton,
-                            pressed && styles.platesButtonPressed,
-                          ]}
-                          onPress={() => {
-                            Haptics.selectionAsync();
-                            onClearPlatePress();
-                          }}
-                          accessibilityRole="button"
-                          accessibilityLabel="Clear plates"
-                          accessibilityHint="Remove all plates from the barbell"
-                        >
-                          {Platform.OS === "ios" && (
-                            <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+                    {(() => {
+                      const useGlass = isLiquidGlassAvailable();
+                      const pillHitSlop = { top: 8, bottom: 8, left: 4, right: 4 };
+                      const rowContent = (
+                        <>
+                          {onAddPlatePress && (
+                            <GlassSurface
+                              borderRadius={14}
+                              isInteractive={canAddPlate}
+                              blurIntensity={30}
+                              fallbackOverlayColor={C.glassHighlight}
+                              fallbackBorderColor={C.glassBorder}
+                              style={[
+                                staticStyles.platesButtonAnchor,
+                                !canAddPlate && styles.platesButtonDisabled,
+                              ]}
+                            >
+                              <Pressable
+                                style={({ pressed }) => [
+                                  styles.platesButton,
+                                  !useGlass && pressed && canAddPlate && styles.platesButtonPressed,
+                                ]}
+                                onPress={() => {
+                                  Haptics.selectionAsync();
+                                  onAddPlatePress();
+                                }}
+                                disabled={!canAddPlate}
+                                hitSlop={pillHitSlop}
+                                onLayout={(e) => {
+                                  const { width, height } = e.nativeEvent.layout;
+                                  if (Math.abs(height - measuredLabelHeight) > 1) setMeasuredLabelHeight(height);
+                                  if (Math.abs(width - platesButtonWidth) > 1) setPlatesButtonWidth(width);
+                                }}
+                                accessibilityRole="button"
+                                accessibilityLabel="Add plate"
+                                accessibilityHint="Open the list of available unused plates"
+                                accessibilityState={{ disabled: !canAddPlate }}
+                              >
+                                <Text
+                                  style={[
+                                    styles.platesButtonText,
+                                    !canAddPlate && styles.platesButtonTextDisabled,
+                                  ]}
+                                >
+                                  Plates
+                                </Text>
+                                <Ionicons
+                                  name="add"
+                                  size={14}
+                                  color={canAddPlate ? C.text : C.textTertiary}
+                                />
+                              </Pressable>
+                            </GlassSurface>
                           )}
-                          <View style={[StyleSheet.absoluteFill, styles.platesButtonOverlay]} />
-                          <Text style={styles.platesButtonText}>Clear</Text>
-                          <Ionicons name="trash-outline" size={12} color={C.text} />
-                        </Pressable>
-                      </Animated.View>
-                    )}
+                          {onClearPlatePress && hasAnyPlates && (
+                            <Animated.View
+                              entering={clearEntering}
+                              exiting={clearExiting}
+                              style={[
+                                staticStyles.clearButtonWrap,
+                                {
+                                  left: onAddPlatePress
+                                    ? platesButtonWidth + PLATES_BUTTON_ROW_GAP
+                                    : 0,
+                                },
+                              ]}
+                            >
+                              <GlassSurface
+                                borderRadius={14}
+                                isInteractive
+                                blurIntensity={30}
+                                fallbackOverlayColor={C.glassHighlight}
+                                fallbackBorderColor={C.glassBorder}
+                              >
+                                <Pressable
+                                  style={({ pressed }) => [
+                                    styles.platesButton,
+                                    !useGlass && pressed && styles.platesButtonPressed,
+                                  ]}
+                                  onPress={() => {
+                                    Haptics.selectionAsync();
+                                    onClearPlatePress();
+                                  }}
+                                  hitSlop={pillHitSlop}
+                                  accessibilityRole="button"
+                                  accessibilityLabel="Clear plates"
+                                  accessibilityHint="Remove all plates from the barbell"
+                                >
+                                  <Text style={styles.platesButtonText}>Clear</Text>
+                                  <Ionicons name="trash-outline" size={12} color={C.text} />
+                                </Pressable>
+                              </GlassSurface>
+                            </Animated.View>
+                          )}
+                        </>
+                      );
+
+                      if (useGlass) {
+                        return (
+                          <GlassContainer spacing={6} style={staticStyles.platesButtonRow}>
+                            {rowContent}
+                          </GlassContainer>
+                        );
+                      }
+                      return (
+                        <View style={staticStyles.platesButtonRow}>{rowContent}</View>
+                      );
+                    })()}
                   </Animated.View>
                 )}
                 <View style={staticStyles.summaryGridStage}>
@@ -1095,7 +1138,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                   {
                     gap: DIVIDER_SPACING,
                     paddingTop: hasAnyPlates ? DIVIDER_SPACING : 0,
-                    paddingBottom: 12,
+                    paddingBottom: isLiquidGlassAvailable() ? 6 : 12,
                   },
                 ]}
                 onLayout={(e) => {
@@ -1253,12 +1296,16 @@ const staticStyles = StyleSheet.create({
     gap: 6,
     overflow: "visible",
   },
+  platesButtonRowWrap: {
+    width: "100%",
+    overflow: "visible",
+  },
   platesButtonRow: {
     flexDirection: "row",
     justifyContent: "flex-start",
     overflow: "visible",
     position: "relative",
-    alignSelf: "flex-start",
+    alignSelf: "stretch",
   },
   platesButtonAnchor: {
     zIndex: 1,
@@ -1333,22 +1380,17 @@ function makeStyles(C: ColorPalette) {
       minHeight: 28,
       paddingLeft: 10,
       paddingRight: 7,
-      borderRadius: 999,
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
+      borderRadius: 14,
       marginBottom: 0,
-    },
-    platesButtonOverlay: {
-      backgroundColor: C.glassHighlight,
-      borderRadius: 999,
     },
     platesButtonPressed: {
       opacity: 0.8,
     },
     platesButtonDisabled: {
-      opacity: 0.5,
+      opacity: isLiquidGlassAvailable() ? 1 : 0.5,
+    },
+    platesButtonTextDisabled: {
+      color: C.textTertiary,
     },
     platesButtonText: {
       fontSize: 12,

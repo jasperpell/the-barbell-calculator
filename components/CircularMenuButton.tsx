@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
+import { isLiquidGlassAvailable } from "expo-glass-effect";
 import * as Haptics from "expo-haptics";
 import Animated, {
   useAnimatedStyle,
@@ -10,6 +11,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { GlassSurface } from "@/components/GlassSurface";
 import { getContrastTextColor } from "@/constants/colors";
 import { useTheme } from "@/hooks/useTheme";
 import {
@@ -149,9 +151,10 @@ function CircularMenuButtonFallback({
   const reduceMotion = useReducedMotion();
   const [reduceTransparency, setReduceTransparency] = useState(false);
   const disabledProgress = useSharedValue(disabled ? 1 : 0);
+  const useLiquidGlass = isLiquidGlassAvailable();
 
   useEffect(() => {
-    if (Platform.OS !== "ios") return;
+    if (Platform.OS !== "ios" || useLiquidGlass) return;
     let active = true;
     AccessibilityInfo.isReduceTransparencyEnabled()
       .then((enabled) => {
@@ -166,7 +169,7 @@ function CircularMenuButtonFallback({
       active = false;
       sub.remove();
     };
-  }, []);
+  }, [useLiquidGlass]);
 
   useEffect(() => {
     const target = disabled ? 1 : 0;
@@ -209,6 +212,50 @@ function CircularMenuButtonFallback({
     }
     onPress();
   }, [disabled, hapticOnPress, onPress]);
+
+  if (useLiquidGlass) {
+    const isEnabledAccent = variant === "accent" && !disabled;
+    const resolvedTint = isEnabledAccent ? C.accent : undefined;
+    const resolvedColor =
+      disabled && variant === "accent" ? disabledIconColor : iconColor;
+
+    return (
+      <GlassSurface
+        borderRadius={radius}
+        isInteractive={!disabled}
+        tintColor={resolvedTint}
+        style={{ width: size, height: size }}
+      >
+        <Pressable
+          onPressIn={onLongPress ? handlePressIn : undefined}
+          onLongPress={onLongPress ? handleLongPress : undefined}
+          delayLongPress={onLongPress ? longPressDelayMs : undefined}
+          onPress={handlePress}
+          disabled={disabled}
+          hitSlop={hitSlop}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          accessibilityHint={accessibilityHint}
+          accessibilityState={{ disabled }}
+          style={{
+            width: size,
+            height: size,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Ionicons
+            name={ioniconName}
+            size={ioniconSize}
+            color={resolvedColor}
+            style={
+              disabled && variant === "glass" ? { opacity: DISABLED_OPACITY } : undefined
+            }
+          />
+        </Pressable>
+      </GlassSurface>
+    );
+  }
 
   const buttonNode = (
     <Pressable

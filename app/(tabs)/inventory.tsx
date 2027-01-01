@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
+import MaskedView from "@expo/ui/community/masked-view";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -48,6 +49,7 @@ import {
   inventoryRowExiting,
 } from "@/components/plateRowAnimation";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
+import { useReduceTransparency } from "@/components/GlassSurface";
 
 function PlateRow({
   weight,
@@ -481,6 +483,9 @@ function InventoryContent() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPresetPicker, setShowPresetPicker] = useState(false);
   const [showCreatePresetModal, setShowCreatePresetModal] = useState(false);
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const [headerHeight, setHeaderHeight] = useState(topPad + 20 + 66);
+  const reduceTransparency = useReduceTransparency();
 
   // True briefly after the active preset changes so rows use the short uniform fade
   // instead of the per-row edit animations (read from the animation worklets).
@@ -616,11 +621,12 @@ function InventoryContent() {
     });
   };
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad =
     Platform.OS === "web" ? 84 + 34 : Platform.OS === "android" ? getTabBarFooterPadding(insets.bottom) : 90;
 
   const totalPlates = inventory.reduce((acc, p) => acc + p.quantity, 0);
+  const edgeFadeHeight = headerHeight + 28;
+  const useProgressiveBlur = Platform.OS === "ios" && !reduceTransparency;
 
   return (
     <View style={styles.root}>
@@ -630,7 +636,119 @@ function InventoryContent() {
         style={StyleSheet.absoluteFill}
       />
 
-      <View style={[styles.header, { paddingTop: topPad + 20, backgroundColor: C.gradientTop }]}>
+      <ScrollView
+        ref={scrollRef}
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: headerHeight + 20, paddingBottom: bottomPad },
+        ]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {inventory.length === 0 ? (
+          <View style={styles.emptyState}>
+            <View style={styles.emptyIcon}>
+              {Platform.OS === "ios" && (
+                <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
+              )}
+              <View style={[StyleSheet.absoluteFill, styles.emptyIconOverlay]} />
+              <Ionicons name="layers-outline" size={32} color={C.textTertiary} />
+            </View>
+            <Text style={styles.emptyTitle}>No plates</Text>
+            <Text style={styles.emptyText}>
+              {isDefaultPreset
+                ? "Create a new preset to customize plates"
+                : "Tap + to add plate denominations"}
+            </Text>
+          </View>
+        ) : (
+          <AnimatedHeightCard
+            style={styles.listCard}
+            background={
+              <>
+                {Platform.OS === "ios" && (
+                  <BlurView
+                    intensity={50}
+                    tint={C.blurTintUltraThin}
+                    style={StyleSheet.absoluteFill}
+                  />
+                )}
+                <View style={[StyleSheet.absoluteFill, styles.listCardOverlay]} />
+              </>
+            }
+          >
+            {inventory.map((plate, i) => (
+              <PlateRow
+                key={plate.weight}
+                weight={plate.weight}
+                quantity={plate.quantity}
+                unit={unit}
+                color={colorMap[plate.weight] ?? "#64748B"}
+                index={i}
+                isLast={i === inventory.length - 1}
+                editable={!isDefaultPreset}
+                onQuantityChange={(q) => updatePlateQuantity(plate.weight, q)}
+                onRemove={() => removePlate(plate.weight)}
+                presetSwitching={presetSwitching}
+                C={C}
+                styles={styles}
+              />
+            ))}
+          </AnimatedHeightCard>
+        )}
+
+        <Text style={styles.footnote}>
+          {isDefaultPreset
+            ? "This preset can’t be edited. Create a new preset to customize your plates."
+            : "Set how many plates you have access to. The calculator uses this to find the best combination."}
+        </Text>
+      </ScrollView>
+
+      <View
+        style={[styles.headerEdgeEffect, { height: edgeFadeHeight }]}
+        pointerEvents="none"
+      >
+        {useProgressiveBlur ? (
+          <>
+            <MaskedView
+              style={StyleSheet.absoluteFill}
+              maskElement={
+                <LinearGradient
+                  colors={["#000000", "#000000", "rgba(0, 0, 0, 0)"]}
+                  locations={[0, 0.58, 1]}
+                  style={StyleSheet.absoluteFill}
+                />
+              }
+            >
+              <BlurView
+                intensity={36}
+                tint={C.blurTintUltraThin}
+                style={StyleSheet.absoluteFill}
+              />
+            </MaskedView>
+            <LinearGradient
+              colors={[`${C.gradientTop}D9`, `${C.gradientTop}80`, `${C.gradientTop}00`]}
+              locations={[0, 0.62, 1]}
+              style={StyleSheet.absoluteFill}
+            />
+          </>
+        ) : (
+          <LinearGradient
+            colors={[C.gradientTop, `${C.gradientTop}E6`, `${C.gradientTop}00`]}
+            locations={[0, 0.72, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
+      </View>
+
+      <View
+        style={[styles.header, { paddingTop: topPad + 20 }]}
+        onLayout={(e) => {
+          const next = Math.ceil(e.nativeEvent.layout.height);
+          setHeaderHeight((prev) => (Math.abs(prev - next) <= 1 ? prev : next));
+        }}
+      >
         <View style={styles.headerRow}>
           <View style={styles.titleSlot}>
             {Platform.OS === "ios" ? (
@@ -709,78 +827,6 @@ function InventoryContent() {
           <Text style={styles.subheading}>{totalPlates} plates</Text>
         )}
       </View>
-      <LinearGradient
-        colors={[C.gradientTop, `${C.gradientTop}00`]}
-        locations={[0, 1]}
-        style={styles.headerFade}
-        pointerEvents="none"
-      />
-
-      <ScrollView
-        ref={scrollRef}
-        style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {inventory.length === 0 ? (
-          <View style={styles.emptyState}>
-            <View style={styles.emptyIcon}>
-              {Platform.OS === "ios" && (
-                <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.emptyIconOverlay]} />
-              <Ionicons name="layers-outline" size={32} color={C.textTertiary} />
-            </View>
-            <Text style={styles.emptyTitle}>No plates</Text>
-            <Text style={styles.emptyText}>
-              {isDefaultPreset
-                ? "Create a new preset to customize plates"
-                : "Tap + to add plate denominations"}
-            </Text>
-          </View>
-        ) : (
-          <AnimatedHeightCard
-            style={styles.listCard}
-            background={
-              <>
-                {Platform.OS === "ios" && (
-                  <BlurView
-                    intensity={50}
-                    tint={C.blurTintUltraThin}
-                    style={StyleSheet.absoluteFill}
-                  />
-                )}
-                <View style={[StyleSheet.absoluteFill, styles.listCardOverlay]} />
-              </>
-            }
-          >
-            {inventory.map((plate, i) => (
-              <PlateRow
-                key={plate.weight}
-                weight={plate.weight}
-                quantity={plate.quantity}
-                unit={unit}
-                color={colorMap[plate.weight] ?? "#64748B"}
-                index={i}
-                isLast={i === inventory.length - 1}
-                editable={!isDefaultPreset}
-                onQuantityChange={(q) => updatePlateQuantity(plate.weight, q)}
-                onRemove={() => removePlate(plate.weight)}
-                presetSwitching={presetSwitching}
-                C={C}
-                styles={styles}
-              />
-            ))}
-          </AnimatedHeightCard>
-        )}
-
-        <Text style={styles.footnote}>
-          {isDefaultPreset
-            ? "This preset can’t be edited. Create a new preset to customize your plates."
-            : "Set how many plates you have access to. The calculator uses this to find the best combination."}
-        </Text>
-      </ScrollView>
 
       <ScreenTopShadow topInset={topPad} />
 
@@ -838,18 +884,23 @@ function makeStyles(C: ColorPalette) {
     },
     scrollContent: {
       paddingHorizontal: 20,
-      paddingTop: 20,
       gap: 16,
     },
-    header: {
-      paddingHorizontal: 20,
-      gap: 2,
+    headerEdgeEffect: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
       zIndex: 1,
     },
-    headerFade: {
-      height: 24,
-      marginBottom: -24,
-      zIndex: 1,
+    header: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      paddingHorizontal: 20,
+      gap: 2,
+      zIndex: 2,
     },
     headerRow: {
       flexDirection: "row",

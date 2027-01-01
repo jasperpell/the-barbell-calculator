@@ -7,6 +7,7 @@ import {
   ScrollView,
   Dimensions,
 } from "react-native";
+import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 
@@ -139,7 +140,15 @@ export function PlateSelectorModal({
           onClose();
         }
       }}
-      backgroundStyle={{ backgroundColor: C.isDark ? "rgba(28, 28, 30, 0.92)" : "rgba(255, 255, 255, 0.92)" }}
+      backgroundStyle={
+        isLiquidGlassAvailable()
+          ? undefined
+          : {
+              backgroundColor: C.isDark
+                ? "rgba(28, 28, 30, 0.92)"
+                : "rgba(255, 255, 255, 0.92)",
+            }
+      }
     >
       <BottomSheetView style={styles.sheet}>
 
@@ -203,9 +212,13 @@ function makeStyles(C: ColorPalette) {
     listCard: {
       borderRadius: 16,
       overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      backgroundColor: C.glassBg,
+      ...(isLiquidGlassAvailable()
+        ? { backgroundColor: "transparent" }
+        : {
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: C.glassBorder,
+            backgroundColor: C.glassBg,
+          }),
       maxHeight: SCREEN_HEIGHT * 0.45,
     },
     separator: {
