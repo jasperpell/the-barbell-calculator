@@ -367,6 +367,8 @@ const SUMMARY_MARGIN_TOP = 14;
 const SUMMARY_WRAP_GAP = 0;
 const SUMMARY_SECTION_GAP = 6;
 const DIVIDER_SPACING = 10;
+// Compensates for the extra top slack in the calculation row (AnimatedNumber lineHeight + SF Pro Rounded metrics).
+const DIVIDER_BOTTOM_SPACING = 9;
 const SUMMARY_LABEL_MARGIN_BOTTOM = 6;
 const SUMMARY_COLUMN_GAP = 6;
 const SUMMARY_COL_WIDTH = 72;
@@ -1136,7 +1138,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                 style={[
                   staticStyles.calculationLayer,
                   {
-                    gap: DIVIDER_SPACING,
+                    gap: DIVIDER_BOTTOM_SPACING,
                     paddingTop: hasAnyPlates ? DIVIDER_SPACING : 0,
                     paddingBottom: isLiquidGlassAvailable() ? 6 : 12,
                   },
@@ -1422,7 +1424,7 @@ function makeStyles(C: ColorPalette) {
     },
     divider: {
       height: StyleSheet.hairlineWidth,
-      backgroundColor: C.glassSeparator,
+      backgroundColor: C.border,
     },
     infoBox: {
       flexDirection: "row",
