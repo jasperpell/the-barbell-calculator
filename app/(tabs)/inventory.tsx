@@ -656,11 +656,13 @@ function InventoryContent() {
       >
         {inventory.length === 0 ? (
           <View style={styles.emptyState}>
-            <View style={styles.emptyIcon}>
-              {Platform.OS === "ios" && (
+            <View style={[styles.emptyIcon, reduceTransparency && styles.opaqueSurface]}>
+              {Platform.OS === "ios" && !reduceTransparency && (
                 <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
               )}
-              <View style={[StyleSheet.absoluteFill, styles.emptyIconOverlay]} />
+              {!reduceTransparency && (
+                <View style={[StyleSheet.absoluteFill, styles.emptyIconOverlay]} />
+              )}
               <Ionicons name="layers-outline" size={32} color={C.textTertiary} />
             </View>
             <Text style={styles.emptyTitle}>{t("noPlates")}</Text>
@@ -672,18 +674,20 @@ function InventoryContent() {
           </View>
         ) : (
           <AnimatedHeightCard
-            style={styles.listCard}
+            style={[styles.listCard, reduceTransparency && styles.opaqueSurface]}
             background={
-              <>
-                {Platform.OS === "ios" && (
-                  <BlurView
-                    intensity={50}
-                    tint={C.blurTintUltraThin}
-                    style={StyleSheet.absoluteFill}
-                  />
-                )}
-                <View style={[StyleSheet.absoluteFill, styles.listCardOverlay]} />
-              </>
+              reduceTransparency ? null : (
+                <>
+                  {Platform.OS === "ios" && (
+                    <BlurView
+                      intensity={50}
+                      tint={C.blurTintUltraThin}
+                      style={StyleSheet.absoluteFill}
+                    />
+                  )}
+                  <View style={[StyleSheet.absoluteFill, styles.listCardOverlay]} />
+                </>
+              )
             }
           >
             {inventory.map((plate, i) => (
@@ -791,6 +795,7 @@ function InventoryContent() {
               iconSize={17}
               ioniconSize={20}
               hitSlop={0}
+              hapticOnPress
               onPress={handleDeletePress}
               disabled={isDefaultPreset}
               accessibilityLabel={t("deletePreset")}
@@ -809,6 +814,7 @@ function InventoryContent() {
               ioniconSize={24}
               iconWeight="semibold"
               hitSlop={0}
+              hapticOnPress
               onPress={handleAddPlatePress}
               disabled={isDefaultPreset}
               accessibilityLabel={t("addPlate")}
@@ -840,7 +846,7 @@ function InventoryContent() {
         )}
       </View>
 
-      <ScreenTopShadow topInset={topPad} />
+      {C.isDark && <ScreenTopShadow topInset={topPad} />}
 
       {showAddPlateModal && (
         <AddPlateModal
@@ -959,9 +965,12 @@ function makeStyles(C: ColorPalette) {
       backgroundColor: C.glassBg,
       borderRadius: 16,
     },
+    opaqueSurface: {
+      backgroundColor: C.surface,
+    },
     separator: {
       height: StyleSheet.hairlineWidth,
-      backgroundColor: C.glassSeparator,
+      backgroundColor: C.border,
     },
     plateRow: {
       flexDirection: "row",

@@ -34,7 +34,7 @@ import {
 import { BarbellVisual } from "@/components/BarbellVisual";
 import { PlateSelectorModal } from "@/components/PlateSelectorModal";
 import { ScreenFooter } from "@/components/ScreenFooter";
-import { GlassSurface } from "@/components/GlassSurface";
+import { GlassSurface, useReduceTransparency } from "@/components/GlassSurface";
 import { promptTextInput } from "@/lib/native-prompt";
 import { shouldRequestReview } from "@/lib/review-prompt";
 import { formatCalculationError, t } from "@/lib/i18n";
@@ -61,6 +61,7 @@ export default function CalculatorScreen() {
   } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
+  const reduceTransparency = useReduceTransparency(!isLiquidGlassAvailable());
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [webInputWidth, setWebInputWidth] = useState(0);
   // Budget 0.7em per digit in Inter Bold and leave room for the caret.
@@ -423,8 +424,9 @@ export default function CalculatorScreen() {
                   borderRadius={16}
                   isInteractive
                   blurIntensity={40}
-                  fallbackBackgroundColor={C.accentDim}
+                  fallbackBackgroundColor={reduceTransparency ? C.surface : C.accentDim}
                   fallbackOverlayColor={C.glassBg}
+                  fallbackBorderColor={reduceTransparency ? C.glassBorder : undefined}
                   style={styles.adjBtnSurface}
                 >
                   <Pressable
@@ -582,10 +584,6 @@ function makeStyles(C: ColorPalette) {
     barbellContainer: {
       flex: 1,
       overflow: "visible",
-    },
-    glassCardOverlay: {
-      backgroundColor: C.glassBg,
-      borderRadius: 16,
     },
     targetFooter: {
       zIndex: 2,

@@ -27,7 +27,7 @@ import { calculatePR, getPRAlgorithmValue, PR_ALGORITHM_LABELS, PR_ALGORITHMS } 
 import { promptTextInput } from "@/lib/native-prompt";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
 import { ScreenFooter } from "@/components/ScreenFooter";
-import { GlassSurface } from "@/components/GlassSurface";
+import { GlassSurface, useReduceTransparency } from "@/components/GlassSurface";
 import { t } from "@/lib/i18n";
 
 // Enable LayoutAnimation on Android
@@ -105,6 +105,7 @@ export default function PRScreen() {
   const { unit, targetInput, setTargetInput, prAlgorithms, prReps, setPRReps } = useCalculator();
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
+  const reduceTransparency = useReduceTransparency(!isLiquidGlassAvailable());
   const [showWeightModal, setShowWeightModal] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -255,8 +256,9 @@ export default function PRScreen() {
                 borderRadius={16}
                 isInteractive={!minusDisabled}
                 blurIntensity={40}
-                fallbackBackgroundColor={C.accentDim}
+                fallbackBackgroundColor={reduceTransparency ? C.surface : C.accentDim}
                 fallbackOverlayColor={C.glassBg}
+                fallbackBorderColor={reduceTransparency ? C.glassBorder : undefined}
                 style={styles.adjBtnSurface}
               >
                 <Pressable
@@ -303,7 +305,8 @@ export default function PRScreen() {
                 borderRadius={16}
                 isInteractive={!plusDisabled}
                 tintColor={plusDisabled ? undefined : C.accent}
-                fallbackBackgroundColor={plusDisabled ? C.glassBg : C.accent}
+                fallbackBackgroundColor={plusDisabled ? undefined : C.accent}
+                fallbackBorderColor={plusDisabled && reduceTransparency ? C.glassBorder : undefined}
                 style={styles.adjBtnSurface}
               >
                 <Pressable
@@ -449,6 +452,7 @@ function makeStyles(C: ColorPalette) {
       backgroundColor: Platform.OS === "ios" || C.isDark ? "transparent" : C.background,
     },
     inputFooterFloating: {
+      elevation: 0,
       paddingTop: 4,
       overflow: "visible",
       backgroundColor: "transparent",

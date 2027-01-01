@@ -22,7 +22,6 @@ import {
   accessibilityHint,
   accessibilityLabel,
   accessibilityValue,
-  buttonStyle,
   contentShape,
   disabled,
   font,

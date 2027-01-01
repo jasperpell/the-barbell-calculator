@@ -13,11 +13,11 @@ import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 
 import { useTheme } from "@/hooks/useTheme";
 
-export function useReduceTransparency(): boolean {
+export function useReduceTransparency(enabled = true): boolean {
   const [reduceTransparency, setReduceTransparency] = useState(false);
 
   useEffect(() => {
-    if (Platform.OS !== "ios") return;
+    if (!enabled || Platform.OS !== "ios") return;
     let active = true;
     AccessibilityInfo.isReduceTransparencyEnabled()
       .then((enabled) => {
@@ -32,9 +32,9 @@ export function useReduceTransparency(): boolean {
       active = false;
       sub.remove();
     };
-  }, []);
+  }, [enabled]);
 
-  return reduceTransparency;
+  return enabled ? reduceTransparency : false;
 }
 
 type GlassSurfaceProps = {
@@ -66,8 +66,8 @@ export function GlassSurface({
   children,
 }: GlassSurfaceProps) {
   const C = useTheme();
-  const reduceTransparency = useReduceTransparency();
   const useLiquidGlass = isLiquidGlassAvailable();
+  const reduceTransparency = useReduceTransparency(!useLiquidGlass);
 
   if (useLiquidGlass) {
     return (

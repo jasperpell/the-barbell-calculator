@@ -2,8 +2,7 @@ import React, { useCallback } from "react";
 import { useRouter } from "expo-router";
 
 import { CircularMenuButton } from "@/components/CircularMenuButton";
-import { DEV_MENU_LONG_PRESS_DELAY_MS } from "@/hooks/useDevMenuLongPress";
-import { showDevMenuAlert } from "@/lib/dev-menu";
+import { DEV_MENU_LONG_PRESS_DELAY_MS, showDevMenuAlert } from "@/lib/dev-menu";
 import { t } from "@/lib/i18n";
 
 type SettingsButtonProps = {
@@ -36,6 +35,7 @@ export function SettingsButton({ beforeOpen, hitSlop = 0 }: SettingsButtonProps)
       onPress={handlePress}
       onLongPress={handleLongPress}
       longPressDelayMs={DEV_MENU_LONG_PRESS_DELAY_MS}
+      hapticOnPress
       accessibilityLabel={t("settings")}
     />
   );

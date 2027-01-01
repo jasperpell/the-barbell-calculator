@@ -224,7 +224,7 @@ function makeStyles(C: ColorPalette) {
     },
     separator: {
       height: StyleSheet.hairlineWidth,
-      backgroundColor: C.glassSeparator,
+      backgroundColor: C.border,
     },
     plateRow: {
       flexDirection: "row",

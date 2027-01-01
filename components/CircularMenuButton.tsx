@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from "react-native";
+import React, { useCallback, useEffect, useRef } from "react";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 import { isLiquidGlassAvailable } from "expo-glass-effect";
@@ -11,7 +11,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
-import { GlassSurface } from "@/components/GlassSurface";
+import { GlassSurface, useReduceTransparency } from "@/components/GlassSurface";
 import { getContrastTextColor } from "@/constants/colors";
 import { useTheme } from "@/hooks/useTheme";
 import {
@@ -149,27 +149,9 @@ function CircularMenuButtonFallback({
   const C = useTheme();
   const longPressRef = useRef(false);
   const reduceMotion = useReducedMotion();
-  const [reduceTransparency, setReduceTransparency] = useState(false);
   const disabledProgress = useSharedValue(disabled ? 1 : 0);
   const useLiquidGlass = isLiquidGlassAvailable();
-
-  useEffect(() => {
-    if (Platform.OS !== "ios" || useLiquidGlass) return;
-    let active = true;
-    AccessibilityInfo.isReduceTransparencyEnabled()
-      .then((enabled) => {
-        if (active) setReduceTransparency(enabled);
-      })
-      .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener(
-      "reduceTransparencyChanged",
-      setReduceTransparency,
-    );
-    return () => {
-      active = false;
-      sub.remove();
-    };
-  }, [useLiquidGlass]);
+  const reduceTransparency = useReduceTransparency(!useLiquidGlass);
 
   useEffect(() => {
     const target = disabled ? 1 : 0;
@@ -244,14 +226,13 @@ function CircularMenuButtonFallback({
             justifyContent: "center",
           }}
         >
-          <Ionicons
-            name={ioniconName}
-            size={ioniconSize}
-            color={resolvedColor}
-            style={
-              disabled && variant === "glass" ? { opacity: DISABLED_OPACITY } : undefined
-            }
-          />
+          <Animated.View style={glassContainerStyle}>
+            <Ionicons
+              name={ioniconName}
+              size={ioniconSize}
+              color={resolvedColor}
+            />
+          </Animated.View>
         </Pressable>
       </GlassSurface>
     );

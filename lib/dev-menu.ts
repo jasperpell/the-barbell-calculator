@@ -4,6 +4,8 @@ import * as Updates from "expo-updates";
 import { getDevMenuMessage } from "./dev-menu-message";
 import { t } from "./i18n";
 
+export const DEV_MENU_LONG_PRESS_DELAY_MS = 600;
+
 export function showDevMenuAlert() {
   const message = getDevMenuMessage(Constants.expoConfig?.version, Updates.createdAt ?? null);
 
