@@ -385,7 +385,7 @@ export function SettingsMenu() {
               ) : null}
             </Section>
 
-            <Section modifiers={[listSectionMargins({ edges: "top", length: 14 }), solidBottom]}>
+            <Section header={sectionHeader(t("estimator1RM"))} modifiers={[noTopMargin, solidBottom]}>
               <NavigationLink value="1rm-algorithms">
                 <HStack>
                   <Text>{t("algorithms1RM")}</Text>

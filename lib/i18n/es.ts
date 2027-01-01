@@ -128,6 +128,7 @@ export const es: Record<MessageKey, string> = {
   colorPink: "Rosa",
   colorGray: "Gris",
   colorWhite: "Blanco",
+  estimator1RM: "Estimador de 1RM",
   algorithms1RM: "Algoritmos de 1RM",
   selectedCountOne: "1 seleccionado",
   selectedCount: "{count} seleccionados",

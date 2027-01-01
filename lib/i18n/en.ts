@@ -135,6 +135,7 @@ export const en = {
   colorPink: "Pink",
   colorGray: "Gray",
   colorWhite: "White",
+  estimator1RM: "1RM estimator",
   algorithms1RM: "1RM Algorithms",
   selectedCountOne: "1 selected",
   selectedCount: "{count} selected",
