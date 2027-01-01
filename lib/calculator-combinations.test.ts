@@ -29,7 +29,13 @@ test("calculate prefers the heaviest achievable load below the target", () => {
   assert.strictEqual(result.totalWeight, 145);
   assert.strictEqual(result.perSideWeight, 50);
   assert.strictEqual(result.leftover, 2);
-  assert.match(result.errorMessage ?? "", /Closest: 145 lb/);
+  assert.deepStrictEqual(result.error, {
+    kind: "cannotReach",
+    targetTotal: 149,
+    shortBy: 4,
+    closest: 145,
+    unit: "lb",
+  });
 });
 
 test("calculate only returns a load with ten or fewer plates per side", () => {

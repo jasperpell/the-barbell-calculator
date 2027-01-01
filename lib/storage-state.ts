@@ -11,6 +11,7 @@ export type InventoryPreset = {
   name: string;
   plates: PlateEntry[];
   isDefault: boolean;
+  isMigratedCustom?: boolean;
 };
 
 // Corrupt state has been observed with impossible one-plate values (for example 532 lb).
@@ -63,13 +64,21 @@ function createId(): string {
   return `preset_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export function createUserPreset(name: string, plates: PlateEntry[]): InventoryPreset {
-  return {
+export function createUserPreset(
+  name: string,
+  plates: PlateEntry[],
+  options?: { isMigratedCustom?: boolean },
+): InventoryPreset {
+  const preset: InventoryPreset = {
     id: createId(),
     name: name.trim() || MIGRATED_CUSTOM_PRESET_NAME,
     plates: cloneAndSortInventory(plates),
     isDefault: false,
   };
+  if (typeof options?.isMigratedCustom === "boolean") {
+    preset.isMigratedCustom = options.isMigratedCustom;
+  }
+  return preset;
 }
 
 function sanitizePresetName(value: unknown, fallback: string): string {
@@ -135,12 +144,16 @@ function sanitizePresetList({
     if (platesSanitized.hadInvalidEntries) repaired = true;
 
     seenIds.add(rawId);
-    userPresets.push({
+    const preset: InventoryPreset = {
       id: rawId,
       name: sanitizePresetName(record.name, MIGRATED_CUSTOM_PRESET_NAME),
       plates: platesSanitized.inventory,
       isDefault: false,
-    });
+    };
+    if (typeof record.isMigratedCustom === "boolean") {
+      preset.isMigratedCustom = record.isMigratedCustom;
+    }
+    userPresets.push(preset);
   }
 
   return {
@@ -187,7 +200,9 @@ export function resolveInventoryPresets({
       kgPresets = [defaultPreset];
       kgActivePresetId = DEFAULT_PRESET_ID;
     } else {
-      const custom = createUserPreset(MIGRATED_CUSTOM_PRESET_NAME, kgInventory);
+      const custom = createUserPreset(MIGRATED_CUSTOM_PRESET_NAME, kgInventory, {
+        isMigratedCustom: true,
+      });
       kgPresets = [defaultPreset, custom];
       kgActivePresetId = custom.id;
     }
@@ -216,7 +231,9 @@ export function resolveInventoryPresets({
       lbPresets = [defaultPreset];
       lbActivePresetId = DEFAULT_PRESET_ID;
     } else {
-      const custom = createUserPreset(MIGRATED_CUSTOM_PRESET_NAME, lbInventory);
+      const custom = createUserPreset(MIGRATED_CUSTOM_PRESET_NAME, lbInventory, {
+        isMigratedCustom: true,
+      });
       lbPresets = [defaultPreset, custom];
       lbActivePresetId = custom.id;
     }

@@ -1,6 +1,7 @@
 import { Platform } from "react-native";
 import { isRunningInExpoGo } from "expo";
 import { prompt as nativePrompt, type PromptButton } from "@ebrimasamba/react-native-prompt";
+import { t } from "./i18n";
 
 // iOS uses the built-in Alert.prompt, but Android needs the custom native module.
 export const supportsNativeTextPrompt =
@@ -21,8 +22,8 @@ export function promptTextInput(options: NativePromptOptions): void {
   if (!supportsNativeTextPrompt) return;
 
   const buttons: PromptButton[] = [
-    { text: "Cancel", style: "cancel" },
-    { text: options.confirmText ?? "OK", style: "default" },
+    { text: t("cancel"), style: "cancel" },
+    { text: options.confirmText ?? t("ok"), style: "default" },
   ];
 
   void nativePrompt({

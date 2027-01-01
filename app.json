@@ -44,6 +44,15 @@
       "expo-font",
       "expo-web-browser",
       [
+        "expo-localization",
+        {
+          "supportedLocales": [
+            "en",
+            "es"
+          ]
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {

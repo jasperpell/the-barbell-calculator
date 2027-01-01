@@ -1,3 +1,6 @@
+// Set the UI language from the device language before any screen renders.
+import "@/lib/i18n/device";
+
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -7,9 +10,9 @@ import {
 } from "@expo-google-fonts/inter";
 import { Ionicons } from "@expo/vector-icons";
 import { isRunningInExpoGo } from "expo";
-import { Stack } from "expo-router";
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo } from "react";
 import { enableFreeze } from "react-native-screens";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -28,6 +31,16 @@ SplashScreen.preventAutoHideAsync();
 function RootLayoutNav({ fontsReady }: { fontsReady: boolean }) {
   const { isLoaded } = useCalculator();
   const C = useTheme();
+  const navigationTheme = useMemo(() => {
+    const base = C.isDark ? DarkTheme : DefaultTheme;
+    return {
+      ...base,
+      colors: {
+        ...base.colors,
+        background: C.isDark ? "#000000" : "#F2F2F7",
+      },
+    };
+  }, [C.isDark]);
   const onLayout = useCallback(() => {
     // The restored screen has now completed its first native layout.
     void SplashScreen.hideAsync();
@@ -38,16 +51,18 @@ function RootLayoutNav({ fontsReady }: { fontsReady: boolean }) {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.background }} onLayout={onLayout}>
       <KeyboardProvider>
-        <Stack screenOptions={{ headerBackButtonDisplayMode: "minimal" }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen
-            name="settings"
-            options={{
-              headerShown: false,
-              gestureEnabled: true,
-            }}
-          />
-        </Stack>
+        <ThemeProvider value={navigationTheme}>
+          <Stack screenOptions={{ headerBackButtonDisplayMode: "minimal" }}>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen
+              name="settings"
+              options={{
+                headerShown: false,
+                gestureEnabled: true,
+              }}
+            />
+          </Stack>
+        </ThemeProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>
   );

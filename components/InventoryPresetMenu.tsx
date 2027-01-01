@@ -13,8 +13,12 @@ import { contentTransition } from "@expo/ui/swift-ui/modifiers";
 
 import { ColorPalette } from "@/constants/colors";
 import { InventoryPreset } from "@/lib/storage-state";
+import { t } from "@/lib/i18n";
 
-export const CREATE_PRESET_MENU_LABEL = "Create New Preset…";
+/** Menu label, resolved at render time so it follows the device language. */
+export function createPresetMenuLabel(): string {
+  return t("createNewPreset");
+}
 
 const PRESSED_STYLE = { opacity: 0.7 } as const;
 
@@ -33,8 +37,8 @@ function PresetTitleLabel({
     <View
       style={styles.titleRow}
       accessible={accessible}
-      accessibilityLabel={accessible ? `${name}, Inventory preset` : undefined}
-      accessibilityHint={accessible ? "Shows preset options" : undefined}
+      accessibilityLabel={accessible ? t("inventoryPreset", { name }) : undefined}
+      accessibilityHint={accessible ? t("showsPresetOptions") : undefined}
     >
       <RNText style={[headingStyle, styles.headingText]} numberOfLines={1}>
         {name}
@@ -180,7 +184,7 @@ export function InventoryPresetMenuIOS({
           ))}
           <Divider />
           <Button
-            label={CREATE_PRESET_MENU_LABEL}
+            label={createPresetMenuLabel()}
             systemImage="plus"
             onPress={onCreateNew}
           />
@@ -203,8 +207,8 @@ export function InventoryPresetTitleButton({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${activePresetName}, Inventory preset`}
-      accessibilityHint="Shows preset options"
+      accessibilityLabel={t("inventoryPreset", { name: activePresetName })}
+      accessibilityHint={t("showsPresetOptions")}
       style={({ pressed }) => [styles.wrap, pressed && PRESSED_STYLE]}
     >
       <PresetTitleLabel

@@ -237,6 +237,7 @@ test("resolveInventoryPresets migrates customized inventory into a Custom preset
   assert.strictEqual(resolved.kgPresets[0].id, DEFAULT_PRESET_ID);
   assert.strictEqual(resolved.kgPresets[1].name, MIGRATED_CUSTOM_PRESET_NAME);
   assert.strictEqual(resolved.kgPresets[1].isDefault, false);
+  assert.strictEqual(resolved.kgPresets[1].isMigratedCustom, true);
   assert.strictEqual(resolved.kgActivePresetId, resolved.kgPresets[1].id);
   assert.deepStrictEqual(resolved.kgInventory, customKg);
   assert.strictEqual(resolved.lbActivePresetId, DEFAULT_PRESET_ID);

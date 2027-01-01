@@ -19,6 +19,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { PlateResult } from "@/lib/calculator";
 import { ColorPalette, getPlateOutlineColor } from "@/constants/colors";
 import { useTheme } from "@/hooks/useTheme";
+import { t } from "@/lib/i18n";
 import {
   plateRowLayoutTransition,
   calculationEntering,
@@ -1005,8 +1006,8 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                                   if (Math.abs(width - platesButtonWidth) > 1) setPlatesButtonWidth(width);
                                 }}
                                 accessibilityRole="button"
-                                accessibilityLabel="Add plate"
-                                accessibilityHint="Open the list of available unused plates"
+                                accessibilityLabel={t("addPlate")}
+                                accessibilityHint={t("openUnusedPlates")}
                                 accessibilityState={{ disabled: !canAddPlate }}
                               >
                                 <Text
@@ -1015,7 +1016,7 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                                     !canAddPlate && styles.platesButtonTextDisabled,
                                   ]}
                                 >
-                                  Plates
+                                  {t("plates")}
                                 </Text>
                                 <Ionicons
                                   name="add"
@@ -1056,10 +1057,10 @@ export function BarbellVisual({ plates, unit, perSideWeight, totalWeight, barWei
                                   }}
                                   hitSlop={pillHitSlop}
                                   accessibilityRole="button"
-                                  accessibilityLabel="Clear plates"
-                                  accessibilityHint="Remove all plates from the barbell"
+                                  accessibilityLabel={t("clearPlates")}
+                                  accessibilityHint={t("removeAllPlates")}
                                 >
-                                  <Text style={styles.platesButtonText}>Clear</Text>
+                                  <Text style={styles.platesButtonText}>{t("clear")}</Text>
                                   <Ionicons name="trash-outline" size={12} color={C.text} />
                                 </Pressable>
                               </GlassSurface>

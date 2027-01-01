@@ -16,6 +16,7 @@ import { useTheme } from "@/hooks/useTheme";
 import BottomSheet, { BottomSheetView } from '@expo/ui/community/bottom-sheet';
 import { estimatePlateRowSeparatorMarginLeft, PLATE_SELECTOR_ROW_INSET, PlateLabel } from "@/components/PlateLabel";
 import { PlateEntry } from "@/lib/calculator";
+import { t } from "@/lib/i18n";
 
 const SCREEN_HEIGHT = Dimensions.get("window").height;
 
@@ -55,8 +56,8 @@ function PlateSelectorRow({
         onPress={() => onSelect(plate.weight)}
         disabled={!selectable}
         accessibilityRole="button"
-        accessibilityLabel={`Add ${plate.weight} ${unit} plate`}
-        accessibilityHint={`Adds one ${plate.weight} ${unit} plate per side`}
+        accessibilityLabel={t("addPlateWeight", { weight: plate.weight, unit })}
+        accessibilityHint={t("addsOnePlatePerSide", { weight: plate.weight, unit })}
         accessibilityState={{ disabled: !selectable }}
       >
         <PlateLabel
@@ -73,7 +74,7 @@ function PlateSelectorRow({
         </PlateLabel>
         <Text
           style={[styles.quantity, !selectable && styles.plateTextDisabled]}
-          accessibilityLabel={`${plate.quantity} remaining`}
+          accessibilityLabel={t("remaining", { quantity: plate.quantity })}
         >
           {plate.quantity}
         </Text>
@@ -154,7 +155,7 @@ export function PlateSelectorModal({
 
               <View style={styles.section}>
                 {displayPlates.length === 0 ? (
-                  <Text style={styles.emptyText}>No plates left in your inventory</Text>
+                  <Text style={styles.emptyText}>{t("noPlatesLeft")}</Text>
                 ) : (
                   <View style={styles.listCard}>
                     <ScrollView bounces={false} keyboardShouldPersistTaps="handled">

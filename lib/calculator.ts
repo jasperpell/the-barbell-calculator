@@ -10,13 +10,29 @@ export interface PlateResult {
   color: string;
 }
 
+/**
+ * Structured calculation failure. The user-facing sentences live in the
+ * message catalogs (lib/i18n) so they can be translated; format with
+ * formatCalculationError().
+ */
+export type CalculationError =
+  | { kind: "exceedsMax"; maxTotalWeight: number; unit?: string }
+  | { kind: "belowBarWeight"; barWeight: number; unit?: string }
+  | {
+      kind: "cannotReach";
+      targetTotal: number;
+      shortBy: number;
+      closest: number;
+      unit?: string;
+    };
+
 export interface CalculationResult {
   success: boolean;
   perSideWeight: number;
   totalWeight: number;
   plates: PlateResult[];
   leftover: number;
-  errorMessage?: string;
+  error?: CalculationError;
 }
 
 export type PlateColorMode = "rainbow" | "gradient" | "solid" | "ipf";
@@ -354,7 +370,7 @@ export function calculate(
       totalWeight: targetTotal,
       plates: [],
       leftover: 0,
-      errorMessage: `Target exceeds the maximum supported weight of ${maxTotalWeight}${unit ? ` ${unit}` : ""}`,
+      error: { kind: "exceedsMax", maxTotalWeight, unit },
     };
   }
 
@@ -365,7 +381,7 @@ export function calculate(
       totalWeight: targetTotal,
       plates: [],
       leftover: 0,
-      errorMessage: `Target must be at least the bar weight (${barWeight}${unit ? ` ${unit}` : ""})`,
+      error: { kind: "belowBarWeight", barWeight, unit },
     };
   }
 
@@ -419,7 +435,7 @@ export function calculate(
       totalWeight,
       plates: usedPlates,
       leftover,
-      errorMessage: `Cannot reach ${targetTotal}${unit ? ` ${unit}` : ""} — ${shortBy}${unit ? ` ${unit}` : ""} short. Closest: ${closest}${unit ? ` ${unit}` : ""}`,
+      error: { kind: "cannotReach", targetTotal, shortBy, closest, unit },
     };
   }
 

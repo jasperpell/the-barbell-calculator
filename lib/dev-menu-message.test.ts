@@ -1,7 +1,19 @@
-import test from "node:test";
+import test, { afterEach, beforeEach } from "node:test";
 import assert from "node:assert";
 
 import { getDevMenuMessage } from "./dev-menu-message";
+import { getLanguage, setLanguage, type Language } from "./i18n";
+
+let previousLanguage: Language;
+
+beforeEach(() => {
+  previousLanguage = getLanguage();
+  setLanguage("en");
+});
+
+afterEach(() => {
+  setLanguage(previousLanguage);
+});
 
 test("getDevMenuMessage formats version and timestamp", () => {
   const message = getDevMenuMessage("1.2.3", new Date("2026-01-01T12:30:00Z"));

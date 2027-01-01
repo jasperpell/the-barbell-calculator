@@ -10,6 +10,7 @@ import React, {
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Appearance } from "react-native";
+import { getDeviceLocale } from "@/lib/device-locale";
 import {
   PlateEntry,
   CalculationResult,
@@ -43,6 +44,7 @@ import {
   normalizeReviewPromptState,
   recordSuccessfulCalculation as recordSuccessfulCalculationState,
 } from "@/lib/review-prompt";
+import { resolveInitialUnit } from "@/lib/unit-preference";
 
 type Unit = "kg" | "lb";
 
@@ -164,6 +166,14 @@ function parseSavedReps(value: unknown): number {
 
 function findPreset(presets: InventoryPreset[], id: string): InventoryPreset {
   return presets.find((p) => p.id === id) ?? presets[0];
+}
+
+function detectInitialUnit(): Unit {
+  try {
+    return resolveInitialUnit(getDeviceLocale());
+  } catch {
+    return "kg";
+  }
 }
 
 
@@ -336,7 +346,20 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
             setLbActivePresetIdState(resolvedPresets.lbActivePresetId);
           } catch {}
         } else {
+          const initialUnit = detectInitialUnit();
+          const initialBarWeight =
+            initialUnit === "lb" ? DEFAULT_LB_BAR_WEIGHT : DEFAULT_KG_BAR_WEIGHT;
+          setUnitState(initialUnit);
+          setBarWeightState(initialBarWeight);
           setReviewPromptState(initialReviewPromptState);
+          await AsyncStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              unit: initialUnit,
+              barWeight: initialBarWeight,
+              reviewPrompt: initialReviewPromptState,
+            }),
+          );
         }
       }
     }).catch(() => {
@@ -489,7 +512,9 @@ export function CalculatorProvider({ children }: { children: ReactNode }) {
       const trimmed = name.trim();
       if (!trimmed) return;
       const defaultPreset = findPreset(presets, DEFAULT_PRESET_ID);
-      const next = createUserPreset(trimmed, defaultPreset.plates);
+      const next = createUserPreset(trimmed, defaultPreset.plates, {
+        isMigratedCustom: false,
+      });
       if (unit === "kg") {
         setKgPresetsState((prev) => [...prev, next]);
         setKgActivePresetIdState(next.id);
