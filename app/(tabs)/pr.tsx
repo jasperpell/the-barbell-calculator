@@ -28,6 +28,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, {
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
@@ -147,6 +148,7 @@ export default function PRScreen() {
   const C = useTheme();
   const styles = useMemo(() => makeStyles(C), [C]);
   const reduceTransparency = useReduceTransparency(!isLiquidGlassAvailable());
+  const reduceMotion = useReducedMotion();
   const [showWeightModal, setShowWeightModal] = useState(false);
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -223,9 +225,13 @@ export default function PRScreen() {
   const glowOpacity = useSharedValue(targetOpacity);
 
   useEffect(() => {
-    glowIntensity.value = withSpring(targetIntensity, GLOW_SPRING);
-    glowOpacity.value = withSpring(targetOpacity, GLOW_SPRING);
-  }, [glowIntensity, glowOpacity, targetIntensity, targetOpacity]);
+    glowIntensity.value = reduceMotion
+      ? targetIntensity
+      : withSpring(targetIntensity, GLOW_SPRING);
+    glowOpacity.value = reduceMotion
+      ? targetOpacity
+      : withSpring(targetOpacity, GLOW_SPRING);
+  }, [glowIntensity, glowOpacity, reduceMotion, targetIntensity, targetOpacity]);
 
   const glowAnimatedStyle = useAnimatedStyle(() => ({
     opacity: glowOpacity.value,
@@ -264,7 +270,7 @@ export default function PRScreen() {
                   modifiers={[
                     foregroundStyle(glowColor),
                     frame({ width: glowWidth, height: GLOW_BASE_HEIGHT }),
-                    animation(Animation.spring(), glowWidth),
+                    ...(reduceMotion ? [] : [animation(Animation.spring(), glowWidth)]),
                     blur(GLOW_BLUR_RADIUS),
                     frame({ maxWidth: Infinity, maxHeight: Infinity, alignment: "center" }),
                   ]}
@@ -485,6 +491,7 @@ function makeStyles(C: ColorPalette) {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
+      paddingHorizontal: 20,
     },
     screenTitle: {
       fontSize: 34,
@@ -494,7 +501,6 @@ function makeStyles(C: ColorPalette) {
     },
     content: {
       flex: 1,
-      paddingHorizontal: 20,
       gap: 16,
       paddingBottom: 20,
     },
@@ -503,6 +509,7 @@ function makeStyles(C: ColorPalette) {
       justifyContent: "center",
       alignItems: "center",
       position: "relative",
+      overflow: "visible",
     },
     resultGlowWrap: {
       alignItems: "center",
@@ -516,6 +523,7 @@ function makeStyles(C: ColorPalette) {
     resultContent: {
       alignItems: "center",
       width: "100%",
+      paddingHorizontal: 20,
       gap: 4,
     },
     resultLabel: {

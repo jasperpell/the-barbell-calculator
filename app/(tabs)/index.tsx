@@ -65,7 +65,7 @@ export default function CalculatorScreen() {
   const reduceTransparency = useReduceTransparency(!isLiquidGlassAvailable());
   const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [webInputWidth, setWebInputWidth] = useState(0);
-  // Budget 0.7em per digit in Inter Bold and leave room for the caret.
+  // Budget 0.7em per digit in bold system font and leave room for the caret.
   const webFontSize = webInputWidth
     ? Math.min(44, Math.max(1, Math.floor((webInputWidth - 2) / (0.7 * Math.max(1, targetInput.length)))))
     : 44;

@@ -213,8 +213,10 @@ export function getPlateOutlineColor(
 
 /**
  * Returns "#000000" or "#FFFFFF" for text/icons on an accent-colored
- * background, keeping white whenever it meets the 3:1 WCAG AA minimum for
- * bold text and UI glyphs.
+ * background, keeping white whenever it meets a 3:1 contrast ratio (the
+ * WCAG AA minimum for large/bold text ≥14pt bold and UI glyphs; used here
+ * as an intentional iOS tradeoff so saturated accents like blue/red keep
+ * crisp white labels even on 12pt semibold buttons).
  */
 const WHITE_RGB = { r: 255, g: 255, b: 255 };
 

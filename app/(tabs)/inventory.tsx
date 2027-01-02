@@ -28,7 +28,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 
-import { ColorPalette } from "@/constants/colors";
+import { ColorPalette, hexToRgba } from "@/constants/colors";
 import { getTabBarScrollBottomPadding, HEADER_TOP_GAP } from "@/constants/layout";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
@@ -735,14 +735,22 @@ function InventoryContent() {
               />
             </MaskedView>
             <LinearGradient
-              colors={[`${C.gradientTop}D9`, `${C.gradientTop}80`, `${C.gradientTop}00`]}
+              colors={[
+                hexToRgba(C.gradientTop, 0.85),
+                hexToRgba(C.gradientTop, 0.5),
+                hexToRgba(C.gradientTop, 0),
+              ]}
               locations={[0, 0.62, 1]}
               style={StyleSheet.absoluteFill}
             />
           </>
         ) : (
           <LinearGradient
-            colors={[C.gradientTop, `${C.gradientTop}E6`, `${C.gradientTop}00`]}
+            colors={[
+              C.gradientTop,
+              hexToRgba(C.gradientTop, 0.9),
+              hexToRgba(C.gradientTop, 0),
+            ]}
             locations={[0, 0.72, 1]}
             style={StyleSheet.absoluteFill}
           />

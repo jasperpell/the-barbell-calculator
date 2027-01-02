@@ -173,7 +173,7 @@ public final class CircularMenuButtonView: ExpoView {
   }
 
   public override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-    guard !isHidden, alpha >= 0.01, !isButtonDisabled else {
+    guard isUserInteractionEnabled, !isHidden, alpha >= 0.01, !isButtonDisabled else {
       return false
     }
     let expanded = bounds.insetBy(dx: -hitSlop, dy: -hitSlop)
@@ -181,7 +181,7 @@ public final class CircularMenuButtonView: ExpoView {
   }
 
   public override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-    guard !isHidden, alpha >= 0.01, !isButtonDisabled else {
+    guard isUserInteractionEnabled, !isHidden, alpha >= 0.01, !isButtonDisabled else {
       return nil
     }
     let expanded = bounds.insetBy(dx: -hitSlop, dy: -hitSlop)
@@ -314,7 +314,8 @@ public final class CircularMenuButtonView: ExpoView {
 
       self.button.setImage(self.symbolImageViewValue(tint: nil), for: .normal)
       self.button.tintColor = targetTint
-      self.button.alpha = (self.variant == .glass && self.isButtonDisabled) ? 0.5 : 1.0
+      // UIButton already dims its template image when disabled; avoid double-dimming.
+      self.button.alpha = 1.0
     }
 
     if animated {
@@ -348,13 +349,21 @@ public final class CircularMenuButtonView: ExpoView {
   }
 
   @objc private func handleLongPress(_ recognizer: UILongPressGestureRecognizer) {
-    guard recognizer.state == .began, !isButtonDisabled else { return }
-    didFireLongPress = true
-    button.cancelTracking(with: nil)
-    if !usesLiquidGlass {
-      handleHighlightReset()
+    switch recognizer.state {
+    case .began:
+      guard !isButtonDisabled else { return }
+      didFireLongPress = true
+      button.cancelTracking(with: nil)
+      if !usesLiquidGlass {
+        handleHighlightReset()
+      }
+      onButtonLongPress()
+    case .ended, .cancelled, .failed:
+      // Reset here so a future VoiceOver activation without touchDown isn't swallowed.
+      didFireLongPress = false
+    default:
+      break
     }
-    onButtonLongPress()
   }
 
   @objc private func handleHighlightChange() {
