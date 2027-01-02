@@ -22,10 +22,8 @@ import {
   accessibilityHint,
   accessibilityLabel,
   accessibilityValue,
-  buttonStyle,
   contentShape,
   disabled,
-  fixedSize,
   font,
   foregroundStyle,
   frame,
@@ -423,16 +421,16 @@ export function SettingsMenu() {
           <Toolbar.Content>
             <ToolbarItem placement="topBarLeading">
               <Button
+                label={t("back")}
+                systemImage="chevron.backward"
                 modifiers={[
-                  buttonStyle("plain"),
-                  fixedSize({ horizontal: true }),
+                  labelStyle("iconOnly"),
+                  tint(C.accent),
                   accessibilityLabel(t("back")),
                   accessibilityHint(t("returnToPreviousScreen")),
                 ]}
                 onPress={handleBack}
-              >
-                <Image systemName="chevron.backward" color={C.accent} size={17} />
-              </Button>
+              />
             </ToolbarItem>
           </Toolbar.Content>
         </Toolbar>

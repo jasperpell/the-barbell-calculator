@@ -166,6 +166,14 @@ function hexToRgbComponents(hex: string): { r: number; g: number; b: number } | 
   return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
 }
 
+/** Formats a 6-digit hex color as an `rgba(...)` string with the given alpha (0–1). */
+export function hexToRgba(hex: string, alpha: number): string {
+  const c = hexToRgbComponents(hex);
+  if (!c) return "rgba(0, 0, 0, 0)";
+  const clampedAlpha = Math.min(1, Math.max(0, alpha));
+  return `rgba(${c.r}, ${c.g}, ${c.b}, ${clampedAlpha})`;
+}
+
 function relativeLuminance(c: { r: number; g: number; b: number }): number {
   const [r, g, b] = [c.r, c.g, c.b].map((channel) => {
     const v = channel / 255;
@@ -204,15 +212,18 @@ export function getPlateOutlineColor(
 }
 
 /**
- * Returns "#000000" for light hex colors and "#FFFFFF" for dark hex colors,
- * based on perceived luminance. Use this to ensure text/icons on an accent-
- * colored background are always legible.
+ * Returns "#000000" or "#FFFFFF" for text/icons on an accent-colored
+ * background, keeping white whenever it meets a 3:1 contrast ratio (the
+ * WCAG AA minimum for large/bold text ≥14pt bold and UI glyphs; used here
+ * as an intentional iOS tradeoff so saturated accents like blue/red keep
+ * crisp white labels even on 12pt semibold buttons).
  */
+const WHITE_RGB = { r: 255, g: 255, b: 255 };
+
 export function getContrastTextColor(hex: string): string {
   const c = hexToRgbComponents(hex);
   if (!c) return "#FFFFFF";
-  const luminance = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
-  return luminance > 0.6 ? "#000000" : "#FFFFFF";
+  return contrastRatio(c, WHITE_RGB) >= 3.0 ? "#FFFFFF" : "#000000";
 }
 
 /** Lightens a hex color by blending it toward white by the given amount (0–1). */

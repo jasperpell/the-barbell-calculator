@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { BlurView } from "expo-blur";
+import MaskedView from "@expo/ui/community/masked-view";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -27,10 +28,11 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 
-import { ColorPalette, getContrastTextColor } from "@/constants/colors";
-import { getTabBarFooterPadding } from "@/constants/layout";
+import { ColorPalette, hexToRgba } from "@/constants/colors";
+import { getTabBarScrollBottomPadding, HEADER_TOP_GAP } from "@/constants/layout";
 import { useCalculator } from "@/context/calculator-context";
 import { useTheme } from "@/hooks/useTheme";
+import { CircularMenuButton } from "@/components/CircularMenuButton";
 import { SettingsButton } from "@/components/SettingsButton";
 import { getColorMap } from "@/lib/calculator";
 import { promptTextInput, supportsNativeTextPrompt } from "@/lib/native-prompt";
@@ -41,12 +43,17 @@ import {
   InventoryPresetTitleButton,
   createPresetMenuLabel,
 } from "@/components/InventoryPresetMenu";
-import { estimatePlateRowSeparatorMarginLeft, INVENTORY_ROW_INSET, PlateLabel } from "@/components/PlateLabel";
+import {
+  INVENTORY_ROW_INSET,
+  PLATE_ROW_HORIZONTAL_PADDING,
+  PlateLabel,
+} from "@/components/PlateLabel";
 import {
   inventoryRowEntering,
   inventoryRowExiting,
 } from "@/components/plateRowAnimation";
 import { ScreenTopShadow } from "@/components/ScreenTopShadow";
+import { useReduceTransparency } from "@/components/GlassSurface";
 import { displayPresetName, t } from "@/lib/i18n";
 
 function PlateRow({
@@ -82,13 +89,6 @@ function PlateRow({
   );
   const exiting = useMemo(() => inventoryRowExiting(presetSwitching), [presetSwitching]);
   const shouldShowTrash = editable && quantity <= 2;
-  const [separatorMarginLeft, setSeparatorMarginLeft] = useState(() =>
-    estimatePlateRowSeparatorMarginLeft(quantity),
-  );
-
-  useEffect(() => {
-    setSeparatorMarginLeft(estimatePlateRowSeparatorMarginLeft(quantity));
-  }, [quantity]);
 
   const decrement = () => {
     if (!editable) return;
@@ -109,140 +109,74 @@ function PlateRow({
           color={color}
           quantity={quantity}
           rowInset={INVENTORY_ROW_INSET}
-          onSeparatorMarginLeft={setSeparatorMarginLeft}
         >
           <Text style={styles.plateWeight}>{weight}</Text>
           <Text style={styles.plateUnit}>{unit}</Text>
         </PlateLabel>
 
         <View style={styles.quantityControl}>
-          <FadeWhenDisabled disabled={!editable}>
-            <Pressable
-              style={({ pressed }) => [styles.qBtn, pressed && editable && { opacity: 0.7 }]}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              disabled={!editable}
-              onPress={() => {
-                if (shouldShowTrash) {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  onRemove();
-                } else {
-                  decrement();
-                }
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={shouldShowTrash ? t("removePlate", { weight, unit }) : t("decreasePlateCount", { weight, unit })}
-              accessibilityHint={
-                !editable
-                  ? t("unavailableOnDefaultPreset")
-                  : shouldShowTrash
-                    ? t("removesPlateDenomination")
-                    : t("decreasesPlateCountBy2")
+          <CircularMenuButton
+            systemImage={shouldShowTrash ? "trash" : "minus"}
+            ioniconName={shouldShowTrash ? "trash-outline" : "remove"}
+            variant="glass"
+            size={28}
+            iconSize={shouldShowTrash ? 10 : 11}
+            ioniconSize={14}
+            iconWeight={shouldShowTrash ? "medium" : "semibold"}
+            iconColor={C.text}
+            disabled={!editable}
+            hitSlop={8}
+            onPress={() => {
+              if (shouldShowTrash) {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                onRemove();
+              } else {
+                decrement();
               }
-              accessibilityState={{ disabled: !editable }}
-            >
-              {Platform.OS === "ios" && (
-                <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.qBtnOverlay]} />
-              <Ionicons
-                name={shouldShowTrash ? "trash-outline" : "remove"}
-                size={16}
-                color={shouldShowTrash ? C.textTertiary : C.text}
-              />
-            </Pressable>
-          </FadeWhenDisabled>
+            }}
+            accessibilityLabel={
+              shouldShowTrash
+                ? t("removePlate", { weight, unit })
+                : t("decreasePlateCount", { weight, unit })
+            }
+            accessibilityHint={
+              !editable
+                ? t("unavailableOnDefaultPreset")
+                : shouldShowTrash
+                  ? t("removesPlateDenomination")
+                  : t("decreasesPlateCountBy2")
+            }
+          />
 
           {Platform.OS !== "web" ? (
             <View accessibilityLabel={quantity === 1 ? t("platesCountOne") : t("platesCount", { count: quantity })}>
-              <AnimatedNumber value={quantity} size={17} />
+              <AnimatedNumber value={quantity} size={17} style={styles.qValueNative} />
             </View>
           ) : (
             <Text style={styles.qValue} accessibilityLabel={quantity === 1 ? t("platesCountOne") : t("platesCount", { count: quantity })}>{quantity}</Text>
           )}
 
-          <FadeWhenDisabled disabled={!editable}>
-            <Pressable
-              style={({ pressed }) => [styles.qBtn, pressed && editable && { opacity: 0.7 }]}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              disabled={!editable}
-              onPress={increment}
-              accessibilityRole="button"
-              accessibilityLabel={t("increasePlateCount", { weight, unit })}
-              accessibilityHint={
-                editable ? t("increasesPlateCountBy2") : t("unavailableOnDefaultPreset")
-              }
-              accessibilityState={{ disabled: !editable }}
-            >
-              {Platform.OS === "ios" && (
-                <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-              )}
-              <View style={[StyleSheet.absoluteFill, styles.qBtnOverlay]} />
-              <Ionicons name="add" size={16} color={C.accent} />
-            </Pressable>
-          </FadeWhenDisabled>
+          <CircularMenuButton
+            systemImage="plus"
+            ioniconName="add"
+            variant="glass"
+            size={28}
+            iconSize={11}
+            ioniconSize={14}
+            iconWeight="semibold"
+            iconColor={C.accent}
+            disabled={!editable}
+            hitSlop={8}
+            onPress={increment}
+            accessibilityLabel={t("increasePlateCount", { weight, unit })}
+            accessibilityHint={
+              editable ? t("increasesPlateCountBy2") : t("unavailableOnDefaultPreset")
+            }
+          />
         </View>
       </View>
-      {!isLast && <View style={[styles.separator, { marginLeft: separatorMarginLeft }]} />}
+      {!isLast && <View style={styles.separator} />}
     </Animated.View>
-  );
-}
-
-const DISABLED_FADE_MS = 200;
-const DISABLED_OPACITY = 0.5;
-
-/** Animated 0 (enabled) → 1 (disabled) progress for fading controls in and out. */
-function useDisabledProgress(disabled: boolean) {
-  const progress = useSharedValue(disabled ? 1 : 0);
-  useEffect(() => {
-    progress.value = withTiming(disabled ? 1 : 0, { duration: DISABLED_FADE_MS });
-  }, [disabled, progress]);
-  return progress;
-}
-
-function FadeWhenDisabled({
-  disabled,
-  children,
-}: {
-  disabled: boolean;
-  children: React.ReactNode;
-}) {
-  const progress = useDisabledProgress(disabled);
-  const style = useAnimatedStyle(() => ({
-    opacity: 1 - progress.value * (1 - DISABLED_OPACITY),
-  }));
-  return <Animated.View style={style}>{children}</Animated.View>;
-}
-
-function AddPlateIcon({
-  disabled,
-  C,
-  styles,
-}: {
-  disabled: boolean;
-  C: ColorPalette;
-  styles: ReturnType<typeof makeStyles>;
-}) {
-  const progress = useDisabledProgress(disabled);
-  const enabledStyle = useAnimatedStyle(() => ({ opacity: 1 - progress.value }));
-  const disabledStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
-
-  return (
-    <>
-      <Animated.View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, styles.addButtonEnabledBg, enabledStyle]}
-      />
-      <Animated.View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, styles.addButtonDisabledBg, disabledStyle]}
-      />
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.addIconLayer, enabledStyle]}>
-        <Ionicons name="add" size={22} color={getContrastTextColor(C.accent)} />
-      </Animated.View>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.addIconLayer, disabledStyle]}>
-        <Ionicons name="add" size={22} color={C.textTertiary} />
-      </Animated.View>
-    </>
   );
 }
 
@@ -478,8 +412,6 @@ function AddPlateModal({
   );
 }
 
-const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 };
-
 /**
  * Clips its content and tweens its own height to follow the content height.
  * Exiting rows are removed from layout immediately, so a plain layout
@@ -555,6 +487,9 @@ function InventoryContent() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showPresetPicker, setShowPresetPicker] = useState(false);
   const [showCreatePresetModal, setShowCreatePresetModal] = useState(false);
+  const topPad = Platform.OS === "web" ? 67 : insets.top;
+  const [headerHeight, setHeaderHeight] = useState(topPad + HEADER_TOP_GAP + 64);
+  const reduceTransparency = useReduceTransparency();
 
   // True briefly after the active preset changes so rows use the short uniform fade
   // instead of the per-row edit animations (read from the animation worklets).
@@ -645,7 +580,6 @@ function InventoryContent() {
 
   const handleDeletePress = () => {
     if (isDefaultPreset) return;
-    Haptics.selectionAsync();
     if (Platform.OS === "web") {
       setShowDeleteModal(true);
       return;
@@ -670,7 +604,6 @@ function InventoryContent() {
 
   const handleAddPlatePress = () => {
     if (isDefaultPreset) return;
-    Haptics.selectionAsync();
     if (!supportsNativeTextPrompt) {
       setShowAddPlateModal(true);
       return;
@@ -692,11 +625,11 @@ function InventoryContent() {
     });
   };
 
-  const topPad = Platform.OS === "web" ? 67 : insets.top;
-  const bottomPad =
-    Platform.OS === "web" ? 84 + 34 : Platform.OS === "android" ? getTabBarFooterPadding(insets.bottom) : 90;
+  const bottomPad = getTabBarScrollBottomPadding(insets.bottom);
 
   const totalPlates = inventory.reduce((acc, p) => acc + p.quantity, 0);
+  const edgeFadeHeight = headerHeight + 16;
+  const useProgressiveBlur = Platform.OS === "ios" && !reduceTransparency;
 
   return (
     <View style={styles.root}>
@@ -706,119 +639,25 @@ function InventoryContent() {
         style={StyleSheet.absoluteFill}
       />
 
-      <View style={[styles.header, { paddingTop: topPad + 20, backgroundColor: C.gradientTop }]}>
-        <View style={styles.headerRow}>
-          <View style={styles.titleSlot}>
-            {Platform.OS === "ios" ? (
-              <InventoryPresetMenuIOS
-                presets={displayPresets}
-                activePresetId={activePreset.id}
-                activePresetName={activePresetDisplayName}
-                onSelect={handleSelectPreset}
-                onCreateNew={handleCreateNewFromMenu}
-                C={C}
-                headingStyle={styles.heading}
-              />
-            ) : (
-              <InventoryPresetTitleButton
-                activePresetName={activePresetDisplayName}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setShowPresetPicker(true);
-                }}
-                C={C}
-                headingStyle={styles.heading}
-              />
-            )}
-          </View>
-          <View style={styles.headerActions}>
-            <SettingsButton hitSlop={8} />
-            <FadeWhenDisabled disabled={isDefaultPreset}>
-              <Pressable
-                style={({ pressed }) => [
-                  styles.glassButton,
-                  pressed && !isDefaultPreset && { opacity: 0.7 },
-                ]}
-                hitSlop={HIT_SLOP}
-                onPress={handleDeletePress}
-                disabled={isDefaultPreset}
-                accessibilityRole="button"
-                accessibilityLabel={t("deletePreset")}
-                accessibilityHint={
-                  isDefaultPreset
-                    ? t("unavailableOnDefaultPreset")
-                    : t("deletesCurrentPreset")
-                }
-                accessibilityState={{ disabled: isDefaultPreset }}
-              >
-                {Platform.OS === "ios" && (
-                  <BlurView intensity={30} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
-                )}
-                <View style={[StyleSheet.absoluteFill, styles.glassButtonOverlay]} />
-                <Ionicons name="trash-outline" size={18} color={C.text} />
-              </Pressable>
-            </FadeWhenDisabled>
-            <Pressable
-              style={({ pressed }) => [
-                styles.addButton,
-                pressed && !isDefaultPreset && { opacity: 0.7 },
-              ]}
-              hitSlop={HIT_SLOP}
-              onPress={handleAddPlatePress}
-              disabled={isDefaultPreset}
-              accessibilityRole="button"
-              accessibilityLabel={t("addPlate")}
-              accessibilityHint={
-                isDefaultPreset
-                  ? t("unavailableOnDefaultPresetCreate")
-                  : t("addNewPlateDenomination")
-              }
-              accessibilityState={{ disabled: isDefaultPreset }}
-            >
-              <AddPlateIcon disabled={isDefaultPreset} C={C} styles={styles} />
-            </Pressable>
-          </View>
-        </View>
-        {Platform.OS !== "web" ? (
-          <View style={styles.subheadingRow}>
-            <AnimatedNumber
-              value={totalPlates}
-              size={13}
-              color={C.textSecondary}
-              frameAlignment="leading"
-              inline
-            />
-            <Text style={styles.subheading}>
-              {totalPlates === 1 ? t("plateWord") : t("platesWord")}
-            </Text>
-          </View>
-        ) : (
-          <Text style={styles.subheading}>
-            {totalPlates === 1 ? t("platesCountOne") : t("platesCount", { count: totalPlates })}
-          </Text>
-        )}
-      </View>
-      <LinearGradient
-        colors={[C.gradientTop, `${C.gradientTop}00`]}
-        locations={[0, 1]}
-        style={styles.headerFade}
-        pointerEvents="none"
-      />
-
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: headerHeight + 20, paddingBottom: bottomPad },
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
         {inventory.length === 0 ? (
           <View style={styles.emptyState}>
-            <View style={styles.emptyIcon}>
-              {Platform.OS === "ios" && (
+            <View style={[styles.emptyIcon, reduceTransparency && styles.opaqueSurface]}>
+              {Platform.OS === "ios" && !reduceTransparency && (
                 <BlurView intensity={40} tint={C.blurTintUltraThin} style={StyleSheet.absoluteFill} />
               )}
-              <View style={[StyleSheet.absoluteFill, styles.emptyIconOverlay]} />
+              {!reduceTransparency && (
+                <View style={[StyleSheet.absoluteFill, styles.emptyIconOverlay]} />
+              )}
               <Ionicons name="layers-outline" size={32} color={C.textTertiary} />
             </View>
             <Text style={styles.emptyTitle}>{t("noPlates")}</Text>
@@ -830,18 +669,20 @@ function InventoryContent() {
           </View>
         ) : (
           <AnimatedHeightCard
-            style={styles.listCard}
+            style={[styles.listCard, reduceTransparency && styles.opaqueSurface]}
             background={
-              <>
-                {Platform.OS === "ios" && (
-                  <BlurView
-                    intensity={50}
-                    tint={C.blurTintUltraThin}
-                    style={StyleSheet.absoluteFill}
-                  />
-                )}
-                <View style={[StyleSheet.absoluteFill, styles.listCardOverlay]} />
-              </>
+              reduceTransparency ? null : (
+                <>
+                  {Platform.OS === "ios" && (
+                    <BlurView
+                      intensity={50}
+                      tint={C.blurTintUltraThin}
+                      style={StyleSheet.absoluteFill}
+                    />
+                  )}
+                  <View style={[StyleSheet.absoluteFill, styles.listCardOverlay]} />
+                </>
+              )
             }
           >
             {inventory.map((plate, i) => (
@@ -871,7 +712,144 @@ function InventoryContent() {
         </Text>
       </ScrollView>
 
-      <ScreenTopShadow topInset={topPad} />
+      <View
+        style={[styles.headerEdgeEffect, { height: edgeFadeHeight }]}
+        pointerEvents="none"
+      >
+        {useProgressiveBlur ? (
+          <>
+            <MaskedView
+              style={StyleSheet.absoluteFill}
+              maskElement={
+                <LinearGradient
+                  colors={["#000000", "#000000", "rgba(0, 0, 0, 0)"]}
+                  locations={[0, 0.58, 1]}
+                  style={StyleSheet.absoluteFill}
+                />
+              }
+            >
+              <BlurView
+                intensity={36}
+                tint={C.blurTintUltraThin}
+                style={StyleSheet.absoluteFill}
+              />
+            </MaskedView>
+            <LinearGradient
+              colors={[
+                hexToRgba(C.gradientTop, 0.85),
+                hexToRgba(C.gradientTop, 0.5),
+                hexToRgba(C.gradientTop, 0),
+              ]}
+              locations={[0, 0.62, 1]}
+              style={StyleSheet.absoluteFill}
+            />
+          </>
+        ) : (
+          <LinearGradient
+            colors={[
+              C.gradientTop,
+              hexToRgba(C.gradientTop, 0.9),
+              hexToRgba(C.gradientTop, 0),
+            ]}
+            locations={[0, 0.72, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+        )}
+      </View>
+
+      <View
+        style={[styles.header, { paddingTop: topPad + HEADER_TOP_GAP }]}
+        onLayout={(e) => {
+          const next = Math.ceil(e.nativeEvent.layout.height);
+          setHeaderHeight((prev) => (Math.abs(prev - next) <= 1 ? prev : next));
+        }}
+      >
+        <View style={styles.headerRow}>
+          <View style={styles.titleSlot}>
+            {Platform.OS === "ios" ? (
+              <InventoryPresetMenuIOS
+                presets={displayPresets}
+                activePresetId={activePreset.id}
+                activePresetName={activePresetDisplayName}
+                onSelect={handleSelectPreset}
+                onCreateNew={handleCreateNewFromMenu}
+                C={C}
+                headingStyle={styles.heading}
+              />
+            ) : (
+              <InventoryPresetTitleButton
+                activePresetName={activePresetDisplayName}
+                onPress={() => {
+                  Haptics.selectionAsync();
+                  setShowPresetPicker(true);
+                }}
+                C={C}
+                headingStyle={styles.heading}
+              />
+            )}
+          </View>
+          <View style={styles.headerActions}>
+            <SettingsButton />
+            <CircularMenuButton
+              systemImage="trash"
+              ioniconName="trash-outline"
+              variant="glass"
+              size={44}
+              iconSize={17}
+              ioniconSize={20}
+              hitSlop={0}
+              hapticOnPress
+              onPress={handleDeletePress}
+              disabled={isDefaultPreset}
+              accessibilityLabel={t("deletePreset")}
+              accessibilityHint={
+                isDefaultPreset
+                  ? t("unavailableOnDefaultPreset")
+                  : t("deletesCurrentPreset")
+              }
+            />
+            <CircularMenuButton
+              systemImage="plus"
+              ioniconName="add"
+              variant="accent"
+              size={44}
+              iconSize={17}
+              ioniconSize={24}
+              iconWeight="semibold"
+              hitSlop={0}
+              hapticOnPress
+              onPress={handleAddPlatePress}
+              disabled={isDefaultPreset}
+              accessibilityLabel={t("addPlate")}
+              accessibilityHint={
+                isDefaultPreset
+                  ? t("unavailableOnDefaultPresetCreate")
+                  : t("addNewPlateDenomination")
+              }
+            />
+          </View>
+        </View>
+        {Platform.OS !== "web" ? (
+          <View style={styles.subheadingRow}>
+            <AnimatedNumber
+              value={totalPlates}
+              size={13}
+              color={C.textSecondary}
+              frameAlignment="leading"
+              inline
+            />
+            <Text style={styles.subheading}>
+              {totalPlates === 1 ? t("plateWord") : t("platesWord")}
+            </Text>
+          </View>
+        ) : (
+          <Text style={styles.subheading}>
+            {totalPlates === 1 ? t("platesCountOne") : t("platesCount", { count: totalPlates })}
+          </Text>
+        )}
+      </View>
+
+      {C.isDark && <ScreenTopShadow topInset={topPad} />}
 
       {showAddPlateModal && (
         <AddPlateModal
@@ -927,18 +905,23 @@ function makeStyles(C: ColorPalette) {
     },
     scrollContent: {
       paddingHorizontal: 20,
-      paddingTop: 20,
       gap: 16,
     },
-    header: {
-      paddingHorizontal: 20,
-      gap: 2,
+    headerEdgeEffect: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
       zIndex: 1,
     },
-    headerFade: {
-      height: 24,
-      marginBottom: -24,
-      zIndex: 1,
+    header: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      right: 0,
+      paddingHorizontal: 20,
+      gap: 4,
+      zIndex: 2,
     },
     headerRow: {
       flexDirection: "row",
@@ -954,7 +937,7 @@ function makeStyles(C: ColorPalette) {
     },
     heading: {
       fontSize: 34,
-      fontFamily: "Inter_700Bold",
+      fontWeight: "700",
       color: C.text,
       letterSpacing: 0.37,
     },
@@ -965,51 +948,14 @@ function makeStyles(C: ColorPalette) {
     },
     subheading: {
       fontSize: 13,
-      fontFamily: "Inter_400Regular",
+      fontWeight: "400",
       color: C.textSecondary,
-    },
-    addButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "hidden",
-    },
-    addButtonEnabledBg: {
-      backgroundColor: C.accent,
-      borderRadius: 18,
-    },
-    addButtonDisabledBg: {
-      backgroundColor: C.glassBg,
-      borderRadius: 18,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-    },
-    addIconLayer: {
-      alignItems: "center",
-      justifyContent: "center",
     },
     headerActions: {
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
       flexShrink: 0,
-    },
-    glassButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
-    },
-    glassButtonOverlay: {
-      backgroundColor: C.glassHighlight,
-      borderRadius: 18,
     },
     listCard: {
       borderRadius: 16,
@@ -1022,25 +968,29 @@ function makeStyles(C: ColorPalette) {
       backgroundColor: C.glassBg,
       borderRadius: 16,
     },
+    opaqueSurface: {
+      backgroundColor: C.surface,
+    },
     separator: {
       height: StyleSheet.hairlineWidth,
-      backgroundColor: C.glassSeparator,
+      backgroundColor: C.border,
+      marginHorizontal: PLATE_ROW_HORIZONTAL_PADDING,
     },
     plateRow: {
       flexDirection: "row",
       alignItems: "center",
-      paddingHorizontal: 16,
+      paddingHorizontal: PLATE_ROW_HORIZONTAL_PADDING,
       paddingVertical: 13,
       gap: 12,
     },
     plateWeight: {
       fontSize: 17,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.text,
     },
     plateUnit: {
       fontSize: 13,
-      fontFamily: "Inter_400Regular",
+      fontWeight: "400",
       color: C.textSecondary,
     },
     quantityControl: {
@@ -1048,24 +998,12 @@ function makeStyles(C: ColorPalette) {
       alignItems: "center",
       gap: 12,
     },
-    qBtn: {
-      width: 28,
-      height: 28,
-      borderRadius: 14,
-      alignItems: "center",
-      justifyContent: "center",
-      overflow: "hidden",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: C.glassBorder,
-      backgroundColor: Platform.OS !== "ios" ? C.glassBg : "transparent",
-    },
-    qBtnOverlay: {
-      backgroundColor: C.glassHighlight,
-      borderRadius: 14,
+    qValueNative: {
+      minWidth: 28,
     },
     qValue: {
       fontSize: 17,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.text,
       minWidth: 28,
       textAlign: "center",
@@ -1093,21 +1031,22 @@ function makeStyles(C: ColorPalette) {
     },
     emptyTitle: {
       fontSize: 17,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.text,
     },
     emptyText: {
       fontSize: 14,
-      fontFamily: "Inter_400Regular",
+      fontWeight: "400",
       color: C.textSecondary,
       textAlign: "center",
       paddingHorizontal: 24,
+      lineHeight: 20,
     },
     footnote: {
       fontSize: 13,
-      fontFamily: "Inter_400Regular",
+      fontWeight: "400",
       color: C.textSecondary,
-      paddingHorizontal: 4,
+      paddingHorizontal: PLATE_ROW_HORIZONTAL_PADDING,
       lineHeight: 18,
     },
     modalOverlay: {
@@ -1118,6 +1057,7 @@ function makeStyles(C: ColorPalette) {
     },
     androidDialog: {
       width: "80%",
+      maxWidth: 400,
       backgroundColor: C.card,
       borderRadius: 14,
       padding: 20,
@@ -1127,7 +1067,6 @@ function makeStyles(C: ColorPalette) {
     },
     androidDialogTitle: {
       fontSize: 17,
-      fontFamily: "Inter_700Bold",
       fontWeight: "700",
       color: C.text,
     },
@@ -1137,13 +1076,13 @@ function makeStyles(C: ColorPalette) {
       paddingHorizontal: 14,
       paddingVertical: 12,
       fontSize: 18,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.text,
     },
     androidDialogActions: {
       flexDirection: "row",
       justifyContent: "flex-end",
-      gap: 8,
+      gap: 12,
     },
     androidDialogCancel: {
       minHeight: 44,
@@ -1154,7 +1093,7 @@ function makeStyles(C: ColorPalette) {
     },
     androidDialogCancelText: {
       fontSize: 16,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.textSecondary,
     },
     androidDialogConfirm: {
@@ -1170,12 +1109,12 @@ function makeStyles(C: ColorPalette) {
     },
     androidDialogConfirmText: {
       fontSize: 16,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: "#fff",
     },
     resetConfirmText: {
       fontSize: 14,
-      fontFamily: "Inter_400Regular",
+      fontWeight: "400",
       color: C.textSecondary,
       lineHeight: 20,
     },
@@ -1186,17 +1125,19 @@ function makeStyles(C: ColorPalette) {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
+      gap: 12,
+      minHeight: 44,
       paddingVertical: 12,
       paddingHorizontal: 4,
     },
     presetRowText: {
       fontSize: 16,
-      fontFamily: "Inter_500Medium",
+      fontWeight: "500",
       color: C.text,
       flexShrink: 1,
     },
     presetRowTextSelected: {
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.accent,
     },
     createPresetRow: {
@@ -1204,10 +1145,11 @@ function makeStyles(C: ColorPalette) {
       alignItems: "center",
       gap: 8,
       minHeight: 44,
+      paddingHorizontal: 4,
     },
     createPresetText: {
       fontSize: 16,
-      fontFamily: "Inter_600SemiBold",
+      fontWeight: "600",
       color: C.accent,
     },
   });

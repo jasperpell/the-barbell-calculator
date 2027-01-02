@@ -1,14 +1,8 @@
 // Set the UI language from the device language before any screen renders.
 import "@/lib/i18n/device";
 
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Inter_700Bold,
-  useFonts,
-} from "@expo-google-fonts/inter";
 import { Ionicons } from "@expo/vector-icons";
+import { useFonts } from "expo-font";
 import { isRunningInExpoGo } from "expo";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -70,10 +64,6 @@ function RootLayoutNav({ fontsReady }: { fontsReady: boolean }) {
 
 function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
     ...Ionicons.font,
   });
 

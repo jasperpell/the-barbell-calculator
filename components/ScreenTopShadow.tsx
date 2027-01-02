@@ -1,10 +1,8 @@
 import { StyleSheet, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 
+import { HEADER_TOP_GAP } from "@/constants/layout";
 import { useTheme } from "@/hooks/useTheme";
-
-/** Matches the gap between safe area and screen title on PR and inventory. */
-const TITLE_TOP_GAP = 20;
 
 interface ScreenTopShadowProps {
   topInset: number;
@@ -13,7 +11,7 @@ interface ScreenTopShadowProps {
 /** Fixed top scrim that fades out just above the screen title. */
 export function ScreenTopShadow({ topInset }: ScreenTopShadowProps) {
   const C = useTheme();
-  const height = topInset + TITLE_TOP_GAP;
+  const height = topInset + HEADER_TOP_GAP;
 
   const colors = C.isDark
     ? (["rgba(0, 0, 0, 0.92)", "rgba(0, 0, 0, 0.55)", "transparent"] as const)

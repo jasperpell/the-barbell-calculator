@@ -10,6 +10,7 @@ import {
   getMaxSupportedTotalWeight,
   getRemainingInventory,
   calculatePR,
+  getPRGlowIntensity,
   IPF_KG_COLORS,
   IPF_LB_COLORS,
   IPF_NEUTRAL_GRAY,
@@ -385,4 +386,23 @@ test("unpaired plates cannot be loaded symmetrically", () => {
     { weight: 45, quantity: 1 },
     { weight: 25, quantity: 1 },
   ]);
+});
+
+test("getPRGlowIntensity returns 0 for <= 1 rep or non-finite values", () => {
+  assert.strictEqual(getPRGlowIntensity(1), 0);
+  assert.strictEqual(getPRGlowIntensity(0), 0);
+  assert.strictEqual(getPRGlowIntensity(-5), 0);
+  assert.strictEqual(getPRGlowIntensity(Number.NaN), 0);
+  assert.strictEqual(getPRGlowIntensity(Number.POSITIVE_INFINITY), 0);
+});
+
+test("getPRGlowIntensity scales monotonically with reps performed", () => {
+  const repCounts = [1, 3, 5, 8, 10, 12, 15, 20, 30, 36];
+  const intensities = repCounts.map((reps) => getPRGlowIntensity(reps));
+  for (let i = 1; i < intensities.length; i++) {
+    assert.ok(intensities[i] > intensities[i - 1]);
+  }
+  assert.strictEqual(intensities[0], 0);
+  assert.ok(intensities[4] > 0.5 && intensities[4] < 0.7); // 10 reps
+  assert.ok(intensities[intensities.length - 1] > 0.95 && intensities[intensities.length - 1] < 1);
 });

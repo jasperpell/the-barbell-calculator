@@ -5,7 +5,7 @@ import Animated from "react-native-reanimated";
 import { dotsContainerWidth, maxDotsForWidth, PlateColorDots } from "@/components/PlateColorDots";
 import { plateRowLayoutTransition } from "@/components/plateRowAnimation";
 
-export const PLATE_LABEL_GAP = 10;
+export const PLATE_LABEL_GAP = 14;
 export const PLATE_ROW_HORIZONTAL_PADDING = 16;
 const ESTIMATED_TEXT_WIDTH = 52;
 
